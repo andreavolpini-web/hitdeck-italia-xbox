@@ -8,9 +8,9 @@
 // 5. Rejects unverified compilation reissues and automatically draws a clean replacement track
 
 import {
-  ITALIAN_ARTIST_SEEDS,
   PACK_OPTIONS,
   getArtistCareerBounds,
+  getSeedBucketsForPack,
   lookupVerifiedYear,
   normalizeSongKey
 } from "./deck.js";
@@ -34,12 +34,11 @@ const ITALIAN_FREE_WORDS = [
   "sanremo", "napoli", "roma", "milano", "canzone", "primavera", "libertà"
 ];
 
-const PACK_YEAR_BOUNDS = {
-  "infinite-italia": [1955, 2026],
-  "italia-classici": [1955, 1999],
-  "italia-2000-oggi": [2000, 2026],
-  "italia-2020s": [2010, 2026]
-};
+const WORLD_FREE_WORDS = [
+  "love", "night", "summer", "heart", "dream", "dance", "fire", "light",
+  "forever", "stars", "music", "baby", "time", "world", "rain", "moon",
+  "amore", "notte", "estate", "cuore", "sole", "vita", "sogno", "mare"
+];
 
 function shuffleInPlace(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -74,11 +73,10 @@ function cleanDisplayTitle(rawTitle) {
 }
 
 function buildBalancedArtistQueue(packId) {
-  const pack = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
-  const buckets = pack.eras
-    .map((era) => ({
-      era,
-      artists: shuffleInPlace([...(ITALIAN_ARTIST_SEEDS[era] || [])])
+  const buckets = getSeedBucketsForPack(packId)
+    .map((b) => ({
+      era: b.era,
+      artists: shuffleInPlace([...b.artists])
     }))
     .filter((b) => b.artists.length > 0);
 
@@ -217,12 +215,15 @@ export function parseEarliestMusicBrainzYear(mbJson, primaryArtist, minAllowedYe
 }
 
 export class FreeItalianCatalogDeck {
-  constructor(packId = "infinite-italia") {
+  constructor(packId = "infinite-world") {
     this.packId = packId;
-    this.yearBounds = PACK_YEAR_BOUNDS[packId] || [1955, 2026];
+    const packMeta = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
+    this.yearBounds = packMeta.yearBounds || [1955, 2026];
     this.artistPool = buildBalancedArtistQueue(packId);
     this.artistCursor = 0;
-    this.wordPool = shuffleInPlace([...ITALIAN_FREE_WORDS]);
+    this.wordPool = shuffleInPlace(
+      packId === "infinite-world" ? [...WORLD_FREE_WORDS] : [...ITALIAN_FREE_WORDS]
+    );
     this.wordCursor = 0;
     this.queryCounter = 0;
     this.buffer = [];
@@ -387,8 +388,9 @@ export class FreeItalianCatalogDeck {
 
   nextQuerySpec() {
     const idx = this.queryCounter++;
+    const isStrictGenrePack = this.packId === "indie-italia" || this.packId === "classic-rock";
 
-    if (idx % 5 !== 4 && this.artistPool.length > 0) {
+    if ((isStrictGenrePack || idx % 5 !== 4) && this.artistPool.length > 0) {
       let attempts = 0;
       let artistEntry = null;
       while (attempts < this.artistPool.length) {
@@ -416,7 +418,7 @@ export class FreeItalianCatalogDeck {
         term: artistEntry.name,
         attribute: "artistTerm",
         expectedArtist: artistEntry.name.toLowerCase(),
-        label: `Catalogo Italia · ${artistEntry.era}`
+        label: `${this.packId} · ${artistEntry.era}`
       };
     }
 
@@ -426,10 +428,10 @@ export class FreeItalianCatalogDeck {
     }
     const word = this.wordPool[this.wordCursor++];
     return {
-      term: `${word} italia`,
+      term: this.packId === "infinite-world" ? word : `${word} italia`,
       attribute: null,
       expectedArtist: null,
-      label: "Scoperta Casuale Italia"
+      label: this.packId === "infinite-world" ? "Scoperta World" : "Scoperta Italia"
     };
   }
 

@@ -28,10 +28,10 @@ const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
 
 const PLAYER_BADGES = ["G1", "G2", "G3", "G4", "G5", "G6"];
 const PACK_SWATCHES = {
-  "infinite-italia": ["#d97706", "#16a34a", "#dc2626"],
-  "italia-classici": ["#b45309", "#dc2626", "#f59e0b"],
-  "italia-2000-oggi": ["#0284c7", "#10b981", "#ea580c"],
-  "italia-2020s": ["#be123c", "#f59e0b", "#16a34a"]
+  "infinite-world": ["#2563eb", "#16a34a", "#f59e0b"],
+  "infinite-italia": ["#16a34a", "#f8fafc", "#dc2626"],
+  "indie-italia": ["#0d9488", "#f59e0b", "#be123c"],
+  "classic-rock": ["#dc2626", "#f59e0b", "#7c2d12"]
 };
 
 const game = new HitDeckGame();
@@ -46,7 +46,7 @@ const freeAudio = new FreePreviewAudioPlayer(({ progressPct }) => {
 const uiState = {
   playerNames: ["Giocatore 1", "Giocatore 2"],
   targetCards: 10,
-  packId: "infinite-italia",
+  packId: "infinite-world",
   enableChallenges: true,
   enableBonusGuess: true,
   isPlayingAudio: false,
@@ -590,7 +590,7 @@ const controller = new XboxControllerManager((action) => handleControlAction(act
 // --- Inline Header Scoreboard ---
 function renderHeaderScoreboard() {
   if (game.phase === PHASES.SETUP || game.phase === PHASES.GAME_OVER) {
-    headerScoreboardEl.innerHTML = `<span class="brand-sub">100% Gratis · ${getTotalSeededArtistCount()}+ Artisti Italiani (1958–2026) · Audio 30s</span>`;
+    headerScoreboardEl.innerHTML = `<span class="brand-sub">100% Gratis · ${getTotalSeededArtistCount()}+ Artisti World &amp; Italia · Audio 30s</span>`;
     return;
   }
 
@@ -611,10 +611,11 @@ function renderHeaderScoreboard() {
 }
 
 function updateFooterCounter() {
+  const pack = PACK_OPTIONS.find((p) => p.id === uiState.packId) || PACK_OPTIONS[0];
   if (uiState.freeDeck) {
-    deckCounterEl.textContent = `Brani pescati: ${uiState.freeDeck.discoveredTotal} (∞)`;
+    deckCounterEl.textContent = `${pack.label} · ${uiState.freeDeck.discoveredTotal} brani (∞)`;
   } else {
-    deckCounterEl.textContent = `1.000+ Hit Italia (∞)`;
+    deckCounterEl.textContent = `${pack.label} · Audio 30s (∞)`;
   }
 }
 
@@ -701,7 +702,7 @@ function renderSetup() {
         </div>
 
         <div>
-          <span class="field-label">2. Fascia Musica Italiana</span>
+          <span class="field-label">2. Scegli la Categoria</span>
           <div class="pack-cards">
             ${PACK_OPTIONS.map((p) => {
               const swatches = PACK_SWATCHES[p.id] || ["#d97706", "#16a34a", "#dc2626"];
@@ -710,7 +711,8 @@ function renderSetup() {
                   <div class="pack-swatches">
                     ${swatches.map((c) => `<span style="background:${c}"></span>`).join("")}
                   </div>
-                  <div style="font-weight:800; font-size:0.84rem;">${escapeHtml(p.label)}</div>
+                  <div style="font-weight:900; font-size:0.86rem;">${escapeHtml(p.label)}</div>
+                  <div class="brand-sub" style="font-size:0.7rem; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.desc)}</div>
                 </button>
               `;
             }).join("")}

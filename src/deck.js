@@ -1,183 +1,220 @@
-// Italian-first verified song catalog (1958–2025) + 120+ artist seeds for Spotify Infinite Italian Engine (1000+ tracks).
-// Serves three roles:
-// 1. Offline / Demo test deck with 100+ iconic Italian songs immediately playable without login.
-// 2. Canonical original-year lookup table to override Spotify "Remastered / Greatest Hits" album dates.
-// 3. Era-balanced Italian artist seed pool powering infinite dynamic track fetching via Spotify Search API.
+// Curated verified original release-year index (Italian + World + Indie Italia + Classic Rock)
+// + 300+ artist seeds across 4 themed packs + historical career bounds guard table.
 
 export const ITALIAN_VERIFIED_HITS = [
-  // --- 1950s & 1960s ---
-  { id: "it-1958-volare", title: "Nel blu, dipinto di blu (Volare)", artist: "Domenico Modugno", year: 1958, era: "60s70s", hint: "Sanremo 1958 · Classico mondiale" },
-  { id: "it-1960-il-cielo-in-una-stanza", title: "Il cielo in una stanza", artist: "Mina", year: 1960, era: "60s70s", hint: "Scritta da Gino Paoli" },
-  { id: "it-1961-24000-baci", title: "24.000 baci", artist: "Adriano Celentano", year: 1961, era: "60s70s", hint: "Rock'n'roll a Sanremo" },
-  { id: "it-1963-sapore-di-sale", title: "Sapore di sale", artist: "Gino Paoli", year: 1963, era: "60s70s", hint: "Arrangiamento di Ennio Morricone" },
-  { id: "it-1964-se-telefonando", title: "Se telefonando", artist: "Mina", year: 1966, era: "60s70s", hint: "Musica di Morricone" },
-  { id: "it-1965-il-mondo", title: "Il mondo", artist: "Jimmy Fontana", year: 1965, era: "60s70s", hint: "Gira il mondo gira..." },
-  { id: "it-1966-nessuno-mi-puo-giudicare", title: "Nessuno mi può giudicare", artist: "Caterina Caselli", year: 1966, era: "60s70s", hint: "Casco d'oro · Beat italiano" },
-  { id: "it-1967-la-canzone-di-marinella", title: "La canzone di Marinella", artist: "Fabrizio De André", year: 1964, era: "60s70s", hint: "Ballata cantautorale genovese" },
-  { id: "it-1968-azzurro", title: "Azzurro", artist: "Adriano Celentano", year: 1968, era: "60s70s", hint: "Il pomeriggio è troppo azzurro..." },
-  { id: "it-1968-la-bambola", title: "La bambola", artist: "Patty Pravo", year: 1968, era: "60s70s", hint: "No ragazzo no, tu non mi puoi..." },
-  { id: "it-1969-acqua-azzurra", title: "Acqua azzurra, acqua chiara", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Battisti & Mogol" },
-  { id: "it-1969-mi-ritorni-in-mente", title: "Mi ritorni in mente", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Bella come sei..." },
+  // --- Italian Classics 1958–2025 ---
+  { id: "it-1958-volare", title: "Nel blu, dipinto di blu (Volare)", artist: "Domenico Modugno", year: 1958, era: "60s70s" },
+  { id: "it-1960-il-cielo-in-una-stanza", title: "Il cielo in una stanza", artist: "Mina", year: 1960, era: "60s70s" },
+  { id: "it-1961-24000-baci", title: "24.000 baci", artist: "Adriano Celentano", year: 1961, era: "60s70s" },
+  { id: "it-1963-sapore-di-sale", title: "Sapore di sale", artist: "Gino Paoli", year: 1963, era: "60s70s" },
+  { id: "it-1964-la-canzone-di-marinella", title: "La canzone di Marinella", artist: "Fabrizio De André", year: 1964, era: "60s70s" },
+  { id: "it-1964-guerra-di-piero", title: "La guerra di Piero", artist: "Fabrizio De André", year: 1964, era: "60s70s" },
+  { id: "it-1965-il-mondo", title: "Il mondo", artist: "Jimmy Fontana", year: 1965, era: "60s70s" },
+  { id: "it-1966-se-telefonando", title: "Se telefonando", artist: "Mina", year: 1966, era: "60s70s" },
+  { id: "it-1966-nessuno-mi-puo-giudicare", title: "Nessuno mi può giudicare", artist: "Caterina Caselli", year: 1966, era: "60s70s" },
+  { id: "it-1967-bocca-di-rosa", title: "Bocca di Rosa", artist: "Fabrizio De André", year: 1967, era: "60s70s" },
+  { id: "it-1968-azzurro", title: "Azzurro", artist: "Adriano Celentano", year: 1968, era: "60s70s" },
+  { id: "it-1968-la-bambola", title: "La bambola", artist: "Patty Pravo", year: 1968, era: "60s70s" },
+  { id: "it-1969-acqua-azzurra", title: "Acqua azzurra, acqua chiara", artist: "Lucio Battisti", year: 1969, era: "60s70s" },
+  { id: "it-1969-mi-ritorni-in-mente", title: "Mi ritorni in mente", artist: "Lucio Battisti", year: 1969, era: "60s70s" },
+  { id: "it-1969-dieci-ragazze", title: "Dieci ragazze", artist: "Lucio Battisti", year: 1969, era: "60s70s" },
+  { id: "it-1969-un-avventura", title: "Un'avventura", artist: "Lucio Battisti", year: 1969, era: "60s70s" },
+  { id: "it-1970-emozioni", title: "Emozioni", artist: "Lucio Battisti", year: 1970, era: "60s70s" },
+  { id: "it-1970-il-pescatore", title: "Il pescatore", artist: "Fabrizio De André", year: 1970, era: "60s70s" },
+  { id: "it-1971-la-canzone-del-sole", title: "La canzone del sole", artist: "Lucio Battisti", year: 1971, era: "60s70s" },
+  { id: "it-1971-4-marzo-1943", title: "4/3/1943", artist: "Lucio Dalla", year: 1971, era: "60s70s" },
+  { id: "it-1971-pensieri-e-parole", title: "Pensieri e parole", artist: "Lucio Battisti", year: 1971, era: "60s70s" },
+  { id: "it-1971-tanta-voglia-di-lei", title: "Tanta voglia di lei", artist: "Pooh", year: 1971, era: "60s70s" },
+  { id: "it-1972-piccolo-grande-amore", title: "Questo piccolo grande amore", artist: "Claudio Baglioni", year: 1972, era: "60s70s" },
+  { id: "it-1972-il-mio-canto-libero", title: "Il mio canto libero", artist: "Lucio Battisti", year: 1972, era: "60s70s" },
+  { id: "it-1972-giardini-di-marzo", title: "I giardini di marzo", artist: "Lucio Battisti", year: 1972, era: "60s70s" },
+  { id: "it-1972-piazza-grande", title: "Piazza Grande", artist: "Lucio Dalla", year: 1972, era: "60s70s" },
+  { id: "it-1973-minuetto", title: "Minuetto", artist: "Mia Martini", year: 1973, era: "60s70s" },
+  { id: "it-1973-alice", title: "Alice", artist: "Francesco De Gregori", year: 1973, era: "60s70s" },
+  { id: "it-1974-bella-senzanima", title: "Bella senz'anima", artist: "Riccardo Cocciante", year: 1974, era: "60s70s" },
+  { id: "it-1975-rimmel", title: "Rimmel", artist: "Francesco De Gregori", year: 1975, era: "60s70s" },
+  { id: "it-1975-ma-il-cielo-e-sempre-piu-blu", title: "Ma il cielo è sempre più blu", artist: "Rino Gaetano", year: 1975, era: "60s70s" },
+  { id: "it-1976-ancora-tu", title: "Ancora tu", artist: "Lucio Battisti", year: 1976, era: "60s70s" },
+  { id: "it-1976-berta-filava", title: "Berta filava", artist: "Rino Gaetano", year: 1976, era: "60s70s" },
+  { id: "it-1976-mio-fratello", title: "Mio fratello è figlio unico", artist: "Rino Gaetano", year: 1976, era: "60s70s" },
+  { id: "it-1976-sfiorivano-le-viole", title: "Sfiorivano le viole", artist: "Rino Gaetano", year: 1976, era: "60s70s" },
+  { id: "it-1977-ti-amo", title: "Ti amo", artist: "Umberto Tozzi", year: 1977, era: "60s70s" },
+  { id: "it-1977-napule-e", title: "Napule è", artist: "Pino Daniele", year: 1977, era: "60s70s" },
+  { id: "it-1978-il-triangolo", title: "Il triangolo", artist: "Renato Zero", year: 1978, era: "60s70s" },
+  { id: "it-1978-gianna", title: "Gianna", artist: "Rino Gaetano", year: 1978, era: "60s70s" },
+  { id: "it-1978-nuntereggae-piu", title: "Nuntereggae più", artist: "Rino Gaetano", year: 1978, era: "60s70s" },
+  { id: "it-1978-a-mano-a-mano-cocciante", title: "A mano a mano", artist: "Riccardo Cocciante", year: 1978, era: "60s70s" },
+  { id: "it-1978-generale", title: "Generale", artist: "Francesco De Gregori", year: 1978, era: "60s70s" },
+  { id: "it-1978-tanti-auguri", title: "Tanti auguri", artist: "Raffaella Carrà", year: 1978, era: "60s70s" },
+  { id: "it-1979-gloria", title: "Gloria", artist: "Umberto Tozzi", year: 1979, era: "60s70s" },
+  { id: "it-1979-albachiara", title: "Albachiara", artist: "Vasco Rossi", year: 1979, era: "60s70s" },
+  { id: "it-1979-lanno-che-verra", title: "L'anno che verrà", artist: "Lucio Dalla", year: 1979, era: "60s70s" },
+  { id: "it-1979-je-so-pazzo", title: "Je so' pazzo", artist: "Pino Daniele", year: 1979, era: "60s70s" },
+  { id: "it-1980-con-il-nastro-rosa", title: "Con il nastro rosa", artist: "Lucio Battisti", year: 1980, era: "80s90s" },
+  { id: "it-1980-futura", title: "Futura", artist: "Lucio Dalla", year: 1980, era: "80s90s" },
+  { id: "it-1980-quanno-chiove", title: "Quanno chiove", artist: "Pino Daniele", year: 1980, era: "80s90s" },
+  { id: "it-1981-a-mano-a-mano-gaetano", title: "A mano a mano", artist: "Rino Gaetano", year: 1981, era: "80s90s" },
+  { id: "it-1981-centro-di-gravita", title: "Centro di gravità permanente", artist: "Franco Battiato", year: 1981, era: "80s90s" },
+  { id: "it-1981-maledetta-primavera", title: "Maledetta primavera", artist: "Loretta Goggi", year: 1981, era: "80s90s" },
+  { id: "it-1981-sara-perche-ti-amo", title: "Sarà perché ti amo", artist: "Ricchi e Poveri", year: 1981, era: "80s90s" },
+  { id: "it-1981-siamo-solo-noi", title: "Siamo solo noi", artist: "Vasco Rossi", year: 1981, era: "80s90s" },
+  { id: "it-1982-felicita", title: "Felicità", artist: "Al Bano & Romina Power", year: 1982, era: "80s90s" },
+  { id: "it-1982-vado-al-massimo", title: "Vado al massimo", artist: "Vasco Rossi", year: 1982, era: "80s90s" },
+  { id: "it-1983-litaliano", title: "L'italiano", artist: "Toto Cutugno", year: 1983, era: "80s90s" },
+  { id: "it-1983-vita-spericolata", title: "Vita spericolata", artist: "Vasco Rossi", year: 1983, era: "80s90s" },
+  { id: "it-1983-bollicine", title: "Bollicine", artist: "Vasco Rossi", year: 1983, era: "80s90s" },
+  { id: "it-1983-vacanze-romane", title: "Vacanze romane", artist: "Matia Bazar", year: 1983, era: "80s90s" },
+  { id: "it-1983-la-donna-cannone", title: "La donna cannone", artist: "Francesco De Gregori", year: 1983, era: "80s90s" },
+  { id: "it-1984-terra-promessa", title: "Terra promessa", artist: "Eros Ramazzotti", year: 1984, era: "80s90s" },
+  { id: "it-1984-notte-prima-degli-esami", title: "Notte prima degli esami", artist: "Antonello Venditti", year: 1984, era: "80s90s" },
+  { id: "it-1984-creuza-de-ma", title: "Creuza de mä", artist: "Fabrizio De André", year: 1984, era: "80s90s" },
+  { id: "it-1985-ti-sento", title: "Ti sento", artist: "Matia Bazar", year: 1985, era: "80s90s" },
+  { id: "it-1986-adesso-tu", title: "Adesso tu", artist: "Eros Ramazzotti", year: 1986, era: "80s90s" },
+  { id: "it-1986-caruso", title: "Caruso", artist: "Lucio Dalla", year: 1986, era: "80s90s" },
+  { id: "it-1986-bello-e-impossibile", title: "Bello e impossibile", artist: "Gianna Nannini", year: 1986, era: "80s90s" },
+  { id: "it-1987-si-puo-dare-di-piu", title: "Si può dare di più", artist: "Morandi, Ruggeri, Tozzi", year: 1987, era: "80s90s" },
+  { id: "it-1987-senza-una-donna", title: "Senza una donna", artist: "Zucchero", year: 1987, era: "80s90s" },
+  { id: "it-1988-perdere-lamore", title: "Perdere l'amore", artist: "Massimo Ranieri", year: 1988, era: "80s90s" },
+  { id: "it-1989-almeno-tu-nelluniverso", title: "Almeno tu nell'universo", artist: "Mia Martini", year: 1989, era: "80s90s" },
+  { id: "it-1989-diavolo-in-me", title: "Diavolo in me", artist: "Zucchero", year: 1989, era: "80s90s" },
+  { id: "it-1989-cosa-restera-degli-anni-80", title: "Cosa resterà degli anni '80", artist: "Raf", year: 1989, era: "80s90s" },
+  { id: "it-1990-balliamo-sul-mondo", title: "Balliamo sul mondo", artist: "Ligabue", year: 1990, era: "80s90s" },
+  { id: "it-1990-vattene-amore", title: "Vattene amore", artist: "Amedeo Minghi & Mietta", year: 1990, era: "80s90s" },
+  { id: "it-1990-attenti-al-lupo", title: "Attenti al lupo", artist: "Lucio Dalla", year: 1990, era: "80s90s" },
+  { id: "it-1990-el-diablo", title: "El Diablo", artist: "Litfiba", year: 1990, era: "80s90s" },
+  { id: "it-1991-quando", title: "Quando", artist: "Pino Daniele", year: 1991, era: "80s90s" },
+  { id: "it-1992-hanno-ucciso-luomo-ragno", title: "Hanno ucciso l'Uomo Ragno", artist: "883", year: 1992, era: "80s90s" },
+  { id: "it-1993-la-solitudine", title: "La solitudine", artist: "Laura Pausini", year: 1993, era: "80s90s" },
+  { id: "it-1993-sei-un-mito", title: "Sei un mito", artist: "883", year: 1993, era: "80s90s" },
+  { id: "it-1993-come-mai", title: "Come mai", artist: "883", year: 1993, era: "80s90s" },
+  { id: "it-1993-gli-spari-sopra", title: "Gli spari sopra", artist: "Vasco Rossi", year: 1993, era: "80s90s" },
+  { id: "it-1993-vivere", title: "Vivere", artist: "Vasco Rossi", year: 1993, era: "80s90s" },
+  { id: "it-1994-penso-positivo", title: "Penso positivo", artist: "Jovanotti", year: 1994, era: "80s90s" },
+  { id: "it-1995-come-saprei", title: "Come saprei", artist: "Giorgia", year: 1995, era: "80s90s" },
+  { id: "it-1995-certe-notti", title: "Certe notti", artist: "Ligabue", year: 1995, era: "80s90s" },
+  { id: "it-1995-gli-anni", title: "Gli anni", artist: "883", year: 1995, era: "80s90s" },
+  { id: "it-1995-con-te-partiro", title: "Con te partirò", artist: "Andrea Bocelli", year: 1995, era: "80s90s" },
+  { id: "it-1996-la-cura", title: "La cura", artist: "Franco Battiato", year: 1996, era: "80s90s" },
+  { id: "it-1996-piu-bella-cosa", title: "Più bella cosa", artist: "Eros Ramazzotti", year: 1996, era: "80s90s" },
+  { id: "it-1996-sally", title: "Sally", artist: "Vasco Rossi", year: 1996, era: "80s90s" },
+  { id: "it-1997-laura-non-ce", title: "Laura non c'è", artist: "Nek", year: 1997, era: "80s90s" },
+  { id: "it-1997-la-dura-legge-del-gol", title: "La dura legge del gol", artist: "883", year: 1997, era: "80s90s" },
+  { id: "it-1997-fuori-dal-tempo", title: "Fuori dal tempo", artist: "Bluvertigo", year: 1997, era: "80s90s" },
+  { id: "it-1997-regina-di-cuori", title: "Regina di cuori", artist: "Litfiba", year: 1997, era: "80s90s" },
+  { id: "it-1998-blue-da-ba-dee", title: "Blue (Da Ba Dee)", artist: "Eiffel 65", year: 1998, era: "80s90s" },
+  { id: "it-1998-rewind", title: "Rewind", artist: "Vasco Rossi", year: 1998, era: "80s90s" },
+  { id: "it-1999-50-special", title: "50 Special", artist: "Lùnapop", year: 1999, era: "80s90s" },
+  { id: "it-1999-lamour-toujours", title: "L'Amour Toujours", artist: "Gigi D'Agostino", year: 1999, era: "80s90s" },
+  { id: "it-2000-tutti-i-miei-sbagli", title: "Tutti i miei sbagli", artist: "Subsonica", year: 2000, era: "2000s" },
+  { id: "it-2001-luce", title: "Luce (Tramonti a nord est)", artist: "Elisa", year: 2001, era: "2000s" },
+  { id: "it-2001-xdono", title: "Xdono", artist: "Tiziano Ferro", year: 2001, era: "2000s" },
+  { id: "it-2003-sere-nere", title: "Sere nere", artist: "Tiziano Ferro", year: 2003, era: "2000s" },
+  { id: "it-2003-fuori-dal-tunnel", title: "Fuori dal tunnel", artist: "Caparezza", year: 2003, era: "2000s" },
+  { id: "it-2004-un-senso", title: "Un senso", artist: "Vasco Rossi", year: 2004, era: "2000s" },
+  { id: "it-2005-estate", title: "Estate", artist: "Negramaro", year: 2005, era: "2000s" },
+  { id: "it-2006-applausi-per-fibra", title: "Applausi per Fibra", artist: "Fabri Fibra", year: 2006, era: "2000s" },
+  { id: "it-2008-a-te", title: "A te", artist: "Jovanotti", year: 2008, era: "2000s" },
+  { id: "it-2013-lessenziale", title: "L'essenziale", artist: "Marco Mengoni", year: 2013, era: "2010s" },
+  { id: "it-2015-cosa-mi-manchi-a-fare", title: "Cosa mi manchi a fare", artist: "Calcutta", year: 2015, era: "2010s" },
+  { id: "it-2015-roma-bangkok", title: "Roma-Bangkok", artist: "Baby K", year: 2015, era: "2010s" },
+  { id: "it-2017-occidentalis-karma", title: "Occidentali's Karma", artist: "Francesco Gabbani", year: 2017, era: "2010s" },
+  { id: "it-2017-la-musica-non-ce", title: "La musica non c'è", artist: "Coez", year: 2017, era: "2010s" },
+  { id: "it-2017-riccione", title: "Riccione", artist: "Thegiornalisti", year: 2017, era: "2010s" },
+  { id: "it-2018-paracetamolo", title: "Paracetamolo", artist: "Calcutta", year: 2018, era: "2010s" },
+  { id: "it-2019-soldi", title: "Soldi", artist: "Mahmood", year: 2019, era: "2010s" },
+  { id: "it-2020-ringo-starr", title: "Ringo Starr", artist: "Pinguini Tattici Nucleari", year: 2020, era: "2020s" },
+  { id: "it-2021-zitti-e-buoni", title: "Zitti e buoni", artist: "Måneskin", year: 2021, era: "2020s" },
+  { id: "it-2021-musica-leggerissima", title: "Musica leggerissima", artist: "Colapesce Dimartino", year: 2021, era: "2020s" },
+  { id: "it-2022-brividi", title: "Brividi", artist: "Mahmood & Blanco", year: 2022, era: "2020s" },
+  { id: "it-2023-cenere", title: "Cenere", artist: "Lazza", year: 2023, era: "2020s" },
+  { id: "it-2023-due-vite", title: "Due vite", artist: "Marco Mengoni", year: 2023, era: "2020s" },
+  { id: "it-2023-italodisco", title: "Italodisco", artist: "The Kolors", year: 2023, era: "2020s" },
+  { id: "it-2024-la-noia", title: "La noia", artist: "Angelina Mango", year: 2024, era: "2020s" },
+  { id: "it-2024-sinceramente", title: "Sinceramente", artist: "Annalisa", year: 2024, era: "2020s" },
+  { id: "it-2024-tuta-gold", title: "Tuta Gold", artist: "Mahmood", year: 2024, era: "2020s" },
+  { id: "it-2025-balorda-nostalgia", title: "Balorda nostalgia", artist: "Olly", year: 2025, era: "2020s" },
+  { id: "it-2025-volevo-essere-un-duro", title: "Volevo essere un duro", artist: "Lucio Corsi", year: 2025, era: "2020s" },
 
-  // --- 1970s ---
-  { id: "it-1970-la-canzone-del-sole", title: "La canzone del sole", artist: "Lucio Battisti", year: 1971, era: "60s70s", hint: "Tre accordi da spiaggia" },
-  { id: "it-1970-eterna", title: "Eternità", artist: "Camaleonti", year: 1970, era: "60s70s", hint: "Sanremo 1970" },
-  { id: "it-1971-4-marzo-1943", title: "4/3/1943", artist: "Lucio Dalla", year: 1971, era: "60s70s", hint: "Gesù Bambino · Bologna" },
-  { id: "it-1971-pensieri-e-parole", title: "Pensieri e parole", artist: "Lucio Battisti", year: 1971, era: "60s70s", hint: "Doppia linea vocale iconica" },
-  { id: "it-1971-tanta-voglia-di-lei", title: "Tanta voglia di lei", artist: "Pooh", year: 1971, era: "60s70s", hint: "Storico successo dei Pooh" },
-  { id: "it-1972-piccolo-grande-amore", title: "Questo piccolo grande amore", artist: "Claudio Baglioni", year: 1972, era: "60s70s", hint: "Quella sua maglietta fina..." },
-  { id: "it-1972-il-mio-canto-libero", title: "Il mio canto libero", artist: "Lucio Battisti", year: 1972, era: "60s70s", hint: "In un mondo che non ci vuole più" },
-  { id: "it-1973-minuetto", title: "Minuetto", artist: "Mia Martini", year: 1973, era: "60s70s", hint: "Scritta da Califano" },
-  { id: "it-1974-bella-senzanima", title: "Bella senz'anima", artist: "Riccardo Cocciante", year: 1974, era: "60s70s", hint: "Crescendo drammatico al piano" },
-  { id: "it-1975-rimmel", title: "Rimmel", artist: "Francesco De Gregori", year: 1975, era: "60s70s", hint: "E qualcosa rimane fra le pagine chiare..." },
-  { id: "it-1975-ma-il-cielo-e-sempre-piu-blu", title: "Ma il cielo è sempre più blu", artist: "Rino Gaetano", year: 1975, era: "60s70s", hint: "Chi vive in baracca, chi suda il salario" },
-  { id: "it-1976-ancora-tu", title: "Ancora tu", artist: "Lucio Battisti", year: 1976, era: "60s70s", hint: "Non dovevamo vederci più?" },
-  { id: "it-1977-ti-amo", title: "Ti amo", artist: "Umberto Tozzi", year: 1977, era: "60s70s", hint: "Successo internazionale" },
-  { id: "it-1977-il-triangolo", title: "Il triangolo", artist: "Renato Zero", year: 1978, era: "60s70s", hint: "No, non l'avevo considerato" },
-  { id: "it-1978-gianna", title: "Gianna", artist: "Rino Gaetano", year: 1978, era: "60s70s", hint: "Sanremo col cilindro e ukulele" },
-  { id: "it-1978-tanti-auguri", title: "Tanti auguri", artist: "Raffaella Carrà", year: 1978, era: "60s70s", hint: "Com'è bello far l'amore da Trieste in giù" },
-  { id: "it-1979-gloria", title: "Gloria", artist: "Umberto Tozzi", year: 1979, era: "60s70s", hint: "Diventata hit anche negli USA" },
-  { id: "it-1979-albachiara", title: "Albachiara", artist: "Vasco Rossi", year: 1979, era: "60s70s", hint: "Respiri piano per non far rumore" },
-  { id: "it-1979-lanno-che-verra", title: "L'anno che verrà", artist: "Lucio Dalla", year: 1979, era: "60s70s", hint: "Caro amico ti scrivo..." },
-  { id: "it-1979-la-donna-cannone", title: "La donna cannone", artist: "Francesco De Gregori", year: 1983, era: "80s90s", hint: "Senza paura volerò" },
-
-  // --- 1980s ---
-  { id: "it-1980-con-il-nastro-rosa", title: "Con il nastro rosa", artist: "Lucio Battisti", year: 1980, era: "80s90s", hint: "Chissà chi sei..." },
-  { id: "it-1980-napule-e", title: "Napule è", artist: "Pino Daniele", year: 1977, era: "60s70s", hint: "Mille culure · Napoli" },
-  { id: "it-1981-centro-di-gravita", title: "Centro di gravità permanente", artist: "Franco Battiato", year: 1981, era: "80s90s", hint: "La voce del padrone" },
-  { id: "it-1981-maledetta-primavera", title: "Maledetta primavera", artist: "Loretta Goggi", year: 1981, era: "80s90s", hint: "Che fretta c'era..." },
-  { id: "it-1981-sara-perche-ti-amo", title: "Sarà perché ti amo", artist: "Ricchi e Poveri", year: 1981, era: "80s90s", hint: "Inno da festa italiana" },
-  { id: "it-1982-felicita", title: "Felicità", artist: "Al Bano & Romina Power", year: 1982, era: "80s90s", hint: "Un bicchiere di vino con un panino" },
-  { id: "it-1982-vado-al-massimo", title: "Vado al massimo", artist: "Vasco Rossi", year: 1982, era: "80s90s", hint: "Sanremo 1982 · Microfono in tasca" },
-  { id: "it-1983-litaliano", title: "L'italiano", artist: "Toto Cutugno", year: 1983, era: "80s90s", hint: "Lasciatemi cantare..." },
-  { id: "it-1983-vita-spericolata", title: "Vita spericolata", artist: "Vasco Rossi", year: 1983, era: "80s90s", hint: "Penultima a Sanremo, leggenda poi" },
-  { id: "it-1983-vacanze-romane", title: "Vacanze romane", artist: "Matia Bazar", year: 1983, era: "80s90s", hint: "Synth elegante anni '80" },
-  { id: "it-1984-terra-promessa", title: "Terra promessa", artist: "Eros Ramazzotti", year: 1984, era: "80s90s", hint: "Nuove Proposte Sanremo" },
-  { id: "it-1984-notte-prima-degli-esami", title: "Notte prima degli esami", artist: "Antonello Venditti", year: 1984, era: "80s90s", hint: "Maturità · Cuore" },
-  { id: "it-1985-ti-sento", title: "Ti sento", artist: "Matia Bazar", year: 1985, era: "80s90s", hint: "Voce straordinaria di Antonella Ruggiero" },
-  { id: "it-1986-adesso-tu", title: "Adesso tu", artist: "Eros Ramazzotti", year: 1986, era: "80s90s", hint: "Vincitrice Sanremo 1986" },
-  { id: "it-1986-caruso", title: "Caruso", artist: "Lucio Dalla", year: 1986, era: "80s90s", hint: "Te voglio bene assaje" },
-  { id: "it-1987-si-puo-dare-di-piu", title: "Si può dare di più", artist: "Morandi, Ruggeri, Tozzi", year: 1987, era: "80s90s", hint: "Trio vincitore a Sanremo" },
-  { id: "it-1987-senza-una-donna", title: "Senza una donna", artist: "Zucchero", year: 1987, era: "80s90s", hint: "Blue's · Blues emiliano" },
-  { id: "it-1988-perdere-lamore", title: "Perdere l'amore", artist: "Massimo Ranieri", year: 1988, era: "80s90s", hint: "Quando si fa sera..." },
-  { id: "it-1989-almeno-tu-nelluniverso", title: "Almeno tu nell'universo", artist: "Mia Martini", year: 1989, era: "80s90s", hint: "Premio della Critica Sanremo" },
-  { id: "it-1989-diavolo-in-me", title: "Diavolo in me", artist: "Zucchero", year: 1989, era: "80s90s", hint: "Oro, incenso e birra" },
-  { id: "it-1989-cosa-restera-degli-anni-80", title: "Cosa resterà degli anni '80", artist: "Raf", year: 1989, era: "80s90s", hint: "Nostalgia di fine decennio" },
-
-  // --- 1990s ---
-  { id: "it-1990-balliamo-sul-mondo", title: "Balliamo sul mondo", artist: "Ligabue", year: 1990, era: "80s90s", hint: "Esordio rock di Correggio" },
-  { id: "it-1990-vattene-amore", title: "Vattene amore", artist: "Amedeo Minghi & Mietta", year: 1990, era: "80s90s", hint: "Trottolino amoroso..." },
-  { id: "it-1991-gli-spari-sopra", title: "Gli spari sopra", artist: "Vasco Rossi", year: 1993, era: "80s90s", hint: "Rock duro anni '90" },
-  { id: "it-1992-hanno-ucciso-luomo-ragno", title: "Hanno ucciso l'Uomo Ragno", artist: "883", year: 1992, era: "80s90s", hint: "Chi sia stato non si sa" },
-  { id: "it-1993-la-solitudine", title: "La solitudine", artist: "Laura Pausini", year: 1993, era: "80s90s", hint: "Marco se n'è andato..." },
-  { id: "it-1993-sei-un-mito", title: "Sei un mito", artist: "883", year: 1993, era: "80s90s", hint: "Nord Sud Ovest Est" },
-  { id: "it-1994-penso-positivo", title: "Penso positivo", artist: "Jovanotti", year: 1994, era: "80s90s", hint: "Lorenzo 1994" },
-  { id: "it-1994-come-saprei", title: "Come saprei", artist: "Giorgia", year: 1995, era: "80s90s", hint: "Vincitrice Sanremo 1995" },
-  { id: "it-1995-certe-notti", title: "Certe notti", artist: "Ligabue", year: 1995, era: "80s90s", hint: "Buon compleanno Elvis" },
-  { id: "it-1995-gli-anni", title: "Gli anni", artist: "883", year: 1995, era: "80s90s", hint: "La donna il sogno & il grande incubo" },
-  { id: "it-1995-con-te-partiro", title: "Con te partirò", artist: "Andrea Bocelli", year: 1995, era: "80s90s", hint: "Successo lirico planetario" },
-  { id: "it-1996-la-cura", title: "La cura", artist: "Franco Battiato", year: 1996, era: "80s90s", hint: "Ti proteggerò dalle paure..." },
-  { id: "it-1996-piu-bella-cosa", title: "Più bella cosa", artist: "Eros Ramazzotti", year: 1996, era: "80s90s", hint: "Dove c'è musica" },
-  { id: "it-1997-laura-non-ce", title: "Laura non c'è", artist: "Nek", year: 1997, era: "80s90s", hint: "È andata via..." },
-  { id: "it-1998-blue-da-ba-dee", title: "Blue (Da Ba Dee)", artist: "Eiffel 65", year: 1998, era: "80s90s", hint: "Italo-dance da Torino" },
-  { id: "it-1999-50-special", title: "50 Special", artist: "Lùnapop", year: 1999, era: "80s90s", hint: "Vespa sui colli bolognesi" },
-  { id: "it-1999-lamour-toujours", title: "L'Amour Toujours", artist: "Gigi D'Agostino", year: 1999, era: "80s90s", hint: "Lento violento · Inno club" },
-  { id: "it-1999-la-dura-legge-del-gol", title: "La dura legge del gol", artist: "883", year: 1997, era: "80s90s", hint: "Fai un gran bel gioco però..." },
-
-  // --- 2000s ---
-  { id: "it-2000-luce", title: "Luce (Tramonti a nord est)", artist: "Elisa", year: 2001, era: "2000s", hint: "Vincitrice Sanremo 2001" },
-  { id: "it-2001-sally", title: "Sally", artist: "Vasco Rossi", year: 1996, era: "80s90s", hint: "Nessun pericolo... per te" },
-  { id: "it-2001-xdono", title: "Xdono", artist: "Tiziano Ferro", year: 2001, era: "2000s", hint: "Esordio R&B italiano" },
-  { id: "it-2002-sere-nere", title: "Sere nere", artist: "Tiziano Ferro", year: 2003, era: "2000s", hint: "111 · Ballata pop" },
-  { id: "it-2003-fuori-dal-tunnel", title: "Fuori dal tunnel", artist: "Caparezza", year: 2003, era: "2000s", hint: "Verità supposte · Divertimento" },
-  { id: "it-2004-un-senso", title: "Un senso", artist: "Vasco Rossi", year: 2004, era: "2000s", hint: "Buoni o cattivi" },
-  { id: "it-2005-estate", title: "Estate", artist: "Negramaro", year: 2005, era: "2000s", hint: "Mentre tutto scorre" },
-  { id: "it-2006-applausi-per-fibra", title: "Applausi per Fibra", artist: "Fabri Fibra", year: 2006, era: "2000s", hint: "Tradimento · Rap italiano" },
-  { id: "it-2006-ti-regalero-una-rosa", title: "Ti regalerò una rosa", artist: "Simone Cristicchi", year: 2007, era: "2000s", hint: "Vincitrice Sanremo 2007" },
-  { id: "it-2008-a-te", title: "A te", artist: "Jovanotti", year: 2008, era: "2000s", hint: "Safari · Dedica d'amore" },
-  { id: "it-2008-non-ti-scordar-mai-di-me", title: "Non ti scordar mai di me", artist: "Giusy Ferreri", year: 2008, era: "2000s", hint: "Scritta da Tiziano Ferro" },
-  { id: "it-2009-arisa-sincerita", title: "Sincerità", artist: "Arisa", year: 2009, era: "2000s", hint: "Nuove Proposte Sanremo" },
-
-  // --- 2010s ---
-  { id: "it-2010-il-piu-grande-spettacolo", title: "Il più grande spettacolo dopo il Big Bang", artist: "Jovanotti", year: 2011, era: "2010s", hint: "Ora · Stadi italiani" },
-  { id: "it-2011-arrivera", title: "Arriverà", artist: "Modà ft. Emma", year: 2011, era: "2010s", hint: "Secondo posto Sanremo 2011" },
-  { id: "it-2012-pes", title: "P.E.S.", artist: "Club Dogo ft. Giuliano Palma", year: 2012, era: "2010s", hint: "Rap milanese & videogiochi" },
-  { id: "it-2013-lessenziale", title: "L'essenziale", artist: "Marco Mengoni", year: 2013, era: "2010s", hint: "Vincitrice Sanremo 2013" },
-  { id: "it-2014-magnifico", title: "Magnifico", artist: "Fedez ft. Francesca Michielin", year: 2014, era: "2010s", hint: "Pop-Hoolista" },
-  { id: "it-2015-roma-bangkok", title: "Roma-Bangkok", artist: "Baby K ft. Giusy Ferreri", year: 2015, era: "2010s", hint: "Tormentone diamante" },
-  { id: "it-2016-andiamo-a-comandare", title: "Andiamo a comandare", artist: "Fabio Rovazzi", year: 2016, era: "2010s", hint: "Fenomeno YouTube estivo" },
-  { id: "it-2016-cosa-mi-manchi-a-fare", title: "Cosa mi manchi a fare", artist: "Calcutta", year: 2015, era: "2010s", hint: "Mainstream · Indie italiano" },
-  { id: "it-2017-occidentalis-karma", title: "Occidentali's Karma", artist: "Francesco Gabbani", year: 2017, era: "2010s", hint: "La scimmia nuda balla" },
-  { id: "it-2017-la-musica-non-ce", title: "La musica non c'è", artist: "Coez", year: 2017, era: "2010s", hint: "Faccio un casino" },
-  { id: "it-2017-riccione", title: "Riccione", artist: "Thegiornalisti", year: 2017, era: "2010s", hint: "Sotto il sole di Riccione" },
-  { id: "it-2018-italiana", title: "Italiana", artist: "J-Ax & Fedez", year: 2018, era: "2010s", hint: "Estate 2018" },
-  { id: "it-2018-90min", title: "90MIN", artist: "Salmo", year: 2018, era: "2010s", hint: "Playlist · Rap sardo" },
-  { id: "it-2019-soldi", title: "Soldi", artist: "Mahmood", year: 2019, era: "2010s", hint: "Sanremo · Doppio applauso" },
-  { id: "it-2019-mambo-salentino", title: "Mambo Salentino", artist: "Boomdabash ft. Alessandra Amoroso", year: 2019, era: "2010s", hint: "Tormentone pugliese" },
-
-  // --- 2020s ---
-  { id: "it-2020-ringo-starr", title: "Ringo Starr", artist: "Pinguini Tattici Nucleari", year: 2020, era: "2020s", hint: "In un mondo di John e di Paul" },
-  { id: "it-2020-fai-rumore", title: "Fai rumore", artist: "Diodato", year: 2020, era: "2020s", hint: "Vincitrice Sanremo 2020" },
-  { id: "it-2020-karaoke", title: "Karaoke", artist: "Boomdabash & Alessandra Amoroso", year: 2020, era: "2020s", hint: "Estate 2020" },
-  { id: "it-2021-zitti-e-buoni", title: "Zitti e buoni", artist: "Måneskin", year: 2021, era: "2020s", hint: "Sanremo + Eurovision" },
-  { id: "it-2021-musica-leggerissima", title: "Musica leggerissima", artist: "Colapesce Dimartino", year: 2021, era: "2020s", hint: "Metti un po' di musica leggera" },
-  { id: "it-2021-mi-fai-impazzire", title: "Mi fai impazzire", artist: "Blanco & Sfera Ebbasta", year: 2021, era: "2020s", hint: "Hit estiva #1" },
-  { id: "it-2022-brividi", title: "Brividi", artist: "Mahmood & Blanco", year: 2022, era: "2020s", hint: "Vincitrice Sanremo 2022" },
-  { id: "it-2022-dove-si-balla", title: "Dove si balla", artist: "Dargen D'Amico", year: 2022, era: "2020s", hint: "Fregatene e balla" },
-  { id: "it-2022-bellissima", title: "Bellissima", artist: "Annalisa", year: 2022, era: "2020s", hint: "Svolta elettropop" },
-  { id: "it-2023-cenere", title: "Cenere", artist: "Lazza", year: 2023, era: "2020s", hint: "Secondo posto Sanremo · Multiplatino" },
-  { id: "it-2023-due-vite", title: "Due vite", artist: "Marco Mengoni", year: 2023, era: "2020s", hint: "Vincitrice Sanremo 2023" },
-  { id: "it-2023-italodisco", title: "Italodisco", artist: "The Kolors", year: 2023, era: "2020s", hint: "Questa non è Ibiza..." },
-  { id: "it-2023-mon-amour", title: "Mon Amour", artist: "Annalisa", year: 2023, era: "2020s", hint: "Ho visto lei che bacia lui..." },
-  { id: "it-2024-la-noia", title: "La noia", artist: "Angelina Mango", year: 2024, era: "2020s", hint: "Cumbia · Vincitrice Sanremo 2024" },
-  { id: "it-2024-sinceramente", title: "Sinceramente", artist: "Annalisa", year: 2024, era: "2020s", hint: "Quando quando quando..." },
-  { id: "it-2024-tuta-gold", title: "Tuta Gold", artist: "Mahmood", year: 2024, era: "2020s", hint: "Cinque cellulari nella tuta gold" },
-  { id: "it-2024-i-pme-tu-pte", title: "I p' me, tu p' te", artist: "Geolier", year: 2024, era: "2020s", hint: "Rap napoletano a Sanremo" },
-  { id: "it-2024-sesso-e-samba", title: "Sesso e Samba", artist: "Tony Effe & Gaia", year: 2024, era: "2020s", hint: "Tormentone estate 2024" },
-  { id: "it-2025-balorda-nostalgia", title: "Balorda nostalgia", artist: "Olly", year: 2025, era: "2020s", hint: "Vincitrice Sanremo 2025" },
-  { id: "it-2025-volevo-essere-un-duro", title: "Volevo essere un duro", artist: "Lucio Corsi", year: 2025, era: "2020s", hint: "Rivelazione Sanremo 2025" },
-
-  // --- Extra verified classics frequently reissued on digital compilations ---
-  { id: "it-1964-guerra-di-piero", title: "La guerra di Piero", artist: "Fabrizio De André", year: 1964, era: "60s70s", hint: "Classico cantautorale" },
-  { id: "it-1967-bocca-di-rosa", title: "Bocca di Rosa", artist: "Fabrizio De André", year: 1967, era: "60s70s", hint: "Volume 1" },
-  { id: "it-1969-dieci-ragazze", title: "Dieci ragazze", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Dieci ragazze per me" },
-  { id: "it-1969-un-avventura", title: "Un'avventura", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Sanremo 1969" },
-  { id: "it-1970-emozioni", title: "Emozioni", artist: "Lucio Battisti", year: 1970, era: "60s70s", hint: "Seguire con gli occhi un airone" },
-  { id: "it-1970-il-pescatore", title: "Il pescatore", artist: "Fabrizio De André", year: 1970, era: "60s70s", hint: "All'ombra dell'ultimo sole" },
-  { id: "it-1972-giardini-di-marzo", title: "I giardini di marzo", artist: "Lucio Battisti", year: 1972, era: "60s70s", hint: "Umanamente uomo: il sogno" },
-  { id: "it-1972-piazza-grande", title: "Piazza Grande", artist: "Lucio Dalla", year: 1972, era: "60s70s", hint: "Sanremo · Bologna" },
-  { id: "it-1973-alice", title: "Alice", artist: "Francesco De Gregori", year: 1973, era: "60s70s", hint: "Alice guarda i gatti" },
-  { id: "it-1976-berta-filava", title: "Berta filava", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Mio fratello è figlio unico" },
-  { id: "it-1976-mio-fratello", title: "Mio fratello è figlio unico", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Classico di Rino Gaetano" },
-  { id: "it-1976-sfiorivano-le-viole", title: "Sfiorivano le viole", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Ballata poetica" },
-  { id: "it-1978-a-mano-a-mano-cocciante", title: "A mano a mano", artist: "Riccardo Cocciante", year: 1978, era: "60s70s", hint: "Originale di Cocciante" },
-  { id: "it-1978-nuntereggae-piu", title: "Nuntereggae più", artist: "Rino Gaetano", year: 1978, era: "60s70s", hint: "Satira reggae italiana" },
-  { id: "it-1978-generale", title: "Generale", artist: "Francesco De Gregori", year: 1978, era: "60s70s", hint: "De Gregori 1978" },
-  { id: "it-1979-je-so-pazzo", title: "Je so' pazzo", artist: "Pino Daniele", year: 1979, era: "60s70s", hint: "Pino Daniele 1979" },
-  { id: "it-1980-futura", title: "Futura", artist: "Lucio Dalla", year: 1980, era: "80s90s", hint: "Dalla · Berlino" },
-  { id: "it-1980-quanno-chiove", title: "Quanno chiove", artist: "Pino Daniele", year: 1980, era: "80s90s", hint: "Nero a metà" },
-  { id: "it-1981-a-mano-a-mano-gaetano", title: "A mano a mano", artist: "Rino Gaetano", year: 1981, era: "80s90s", hint: "Celebre interpretazione di Rino Gaetano" },
-  { id: "it-1981-siamo-solo-noi", title: "Siamo solo noi", artist: "Vasco Rossi", year: 1981, era: "80s90s", hint: "Inno generazionale" },
-  { id: "it-1983-bollicine", title: "Bollicine", artist: "Vasco Rossi", year: 1983, era: "80s90s", hint: "Coca Cola" },
-  { id: "it-1984-creuza-de-ma", title: "Creuza de mä", artist: "Fabrizio De André", year: 1984, era: "80s90s", hint: "Capolavoro in genovese" },
-  { id: "it-1985-siamo-donne", title: "Siamo donne", artist: "Sabrina Salerno & Jo Squillo", year: 1991, era: "80s90s", hint: "Sanremo 1991" },
-  { id: "it-1987-bello-e-impossibile", title: "Bello e impossibile", artist: "Gianna Nannini", year: 1986, era: "80s90s", hint: "Profumo" },
-  { id: "it-1990-attenti-al-lupo", title: "Attenti al lupo", artist: "Lucio Dalla", year: 1990, era: "80s90s", hint: "Cambio · Scritta da Ron" },
-  { id: "it-1990-el-diablo", title: "El Diablo", artist: "Litfiba", year: 1990, era: "80s90s", hint: "Rock italiano anni '90" },
-  { id: "it-1991-quando", title: "Quando", artist: "Pino Daniele", year: 1991, era: "80s90s", hint: "Pensavo fosse amore..." },
-  { id: "it-1993-vivere", title: "Vivere", artist: "Vasco Rossi", year: 1993, era: "80s90s", hint: "Gli spari sopra" },
-  { id: "it-1995-come-mai", title: "Come mai", artist: "883", year: 1993, era: "80s90s", hint: "Nord Sud Ovest Est" },
-  { id: "it-1997-fuori-dal-tempo", title: "Fuori dal tempo", artist: "Bluvertigo", year: 1997, era: "80s90s", hint: "Metallo non metallo" },
-  { id: "it-1997-altre-forme-di-vita", title: "Altre forme di vita", artist: "Bluvertigo", year: 1997, era: "80s90s", hint: "Metallo non metallo" },
-  { id: "it-1997-regina-di-cuori", title: "Regina di cuori", artist: "Litfiba", year: 1997, era: "80s90s", hint: "Mondi sommersi" },
-  { id: "it-1998-rewind", title: "Rewind", artist: "Vasco Rossi", year: 1998, era: "80s90s", hint: "Canzoni per me" },
-  { id: "it-1999-il-mio-corpo-che-cambia", title: "Il mio corpo che cambia", artist: "Litfiba", year: 1999, era: "80s90s", hint: "Infinito" },
-  { id: "it-2000-tutti-i-miei-sbagli", title: "Tutti i miei sbagli", artist: "Subsonica", year: 2000, era: "2000s", hint: "Sanremo 2000" },
-  { id: "it-2002-nuova-ossessione", title: "Nuova ossessione", artist: "Subsonica", year: 2002, era: "2000s", hint: "Amorematico" }
+  // --- World & Classic Rock Verified Original Years ---
+  { id: "w-1958-johnny-b-goode", title: "Johnny B. Goode", artist: "Chuck Berry", year: 1958, era: "60s70s" },
+  { id: "w-1961-stand-by-me", title: "Stand by Me", artist: "Ben E. King", year: 1961, era: "60s70s" },
+  { id: "w-1965-satisfaction", title: "(I Can't Get No) Satisfaction", artist: "The Rolling Stones", year: 1965, era: "60s70s" },
+  { id: "w-1965-yesterday", title: "Yesterday", artist: "The Beatles", year: 1965, era: "60s70s" },
+  { id: "w-1967-light-my-fire", title: "Light My Fire", artist: "The Doors", year: 1967, era: "60s70s" },
+  { id: "w-1967-respect", title: "Respect", artist: "Aretha Franklin", year: 1967, era: "60s70s" },
+  { id: "w-1968-hey-jude", title: "Hey Jude", artist: "The Beatles", year: 1968, era: "60s70s" },
+  { id: "w-1968-all-along-the-watchtower", title: "All Along the Watchtower", artist: "Jimi Hendrix", year: 1968, era: "60s70s" },
+  { id: "w-1969-come-together", title: "Come Together", artist: "The Beatles", year: 1969, era: "60s70s" },
+  { id: "w-1969-whole-lotta-love", title: "Whole Lotta Love", artist: "Led Zeppelin", year: 1969, era: "60s70s" },
+  { id: "w-1969-space-oddity", title: "Space Oddity", artist: "David Bowie", year: 1969, era: "60s70s" },
+  { id: "w-1970-let-it-be", title: "Let It Be", artist: "The Beatles", year: 1970, era: "60s70s" },
+  { id: "w-1970-paranoid", title: "Paranoid", artist: "Black Sabbath", year: 1970, era: "60s70s" },
+  { id: "w-1971-imagine", title: "Imagine", artist: "John Lennon", year: 1971, era: "60s70s" },
+  { id: "w-1971-stairway-to-heaven", title: "Stairway to Heaven", artist: "Led Zeppelin", year: 1971, era: "60s70s" },
+  { id: "w-1971-riders-on-the-storm", title: "Riders on the Storm", artist: "The Doors", year: 1971, era: "60s70s" },
+  { id: "w-1972-smoke-on-the-water", title: "Smoke on the Water", artist: "Deep Purple", year: 1972, era: "60s70s" },
+  { id: "w-1973-dream-on", title: "Dream On", artist: "Aerosmith", year: 1973, era: "60s70s" },
+  { id: "w-1974-sweet-home-alabama", title: "Sweet Home Alabama", artist: "Lynyrd Skynyrd", year: 1974, era: "60s70s" },
+  { id: "w-1975-bohemian-rhapsody", title: "Bohemian Rhapsody", artist: "Queen", year: 1975, era: "60s70s" },
+  { id: "w-1975-wish-you-were-here", title: "Wish You Were Here", artist: "Pink Floyd", year: 1975, era: "60s70s" },
+  { id: "w-1975-born-to-run", title: "Born to Run", artist: "Bruce Springsteen", year: 1975, era: "60s70s" },
+  { id: "w-1976-hotel-california", title: "Hotel California", artist: "Eagles", year: 1976, era: "60s70s" },
+  { id: "w-1976-dancing-queen", title: "Dancing Queen", artist: "ABBA", year: 1976, era: "60s70s" },
+  { id: "w-1977-stayin-alive", title: "Stayin' Alive", artist: "Bee Gees", year: 1977, era: "60s70s" },
+  { id: "w-1977-we-will-rock-you", title: "We Will Rock You", artist: "Queen", year: 1977, era: "60s70s" },
+  { id: "w-1977-we-are-the-champions", title: "We Are the Champions", artist: "Queen", year: 1977, era: "60s70s" },
+  { id: "w-1977-heroes", title: "Heroes", artist: "David Bowie", year: 1977, era: "60s70s" },
+  { id: "w-1977-dreams", title: "Dreams", artist: "Fleetwood Mac", year: 1977, era: "60s70s" },
+  { id: "w-1978-sultans-of-swing", title: "Sultans of Swing", artist: "Dire Straits", year: 1978, era: "60s70s" },
+  { id: "w-1978-dont-stop-me-now", title: "Don't Stop Me Now", artist: "Queen", year: 1978, era: "60s70s" },
+  { id: "w-1979-highway-to-hell", title: "Highway to Hell", artist: "AC/DC", year: 1979, era: "60s70s" },
+  { id: "w-1979-another-brick-in-the-wall", title: "Another Brick in the Wall, Pt. 2", artist: "Pink Floyd", year: 1979, era: "60s70s" },
+  { id: "w-1980-back-in-black", title: "Back in Black", artist: "AC/DC", year: 1980, era: "80s90s" },
+  { id: "w-1980-another-one-bites-the-dust", title: "Another One Bites the Dust", artist: "Queen", year: 1980, era: "80s90s" },
+  { id: "w-1981-dont-stop-believin", title: "Don't Stop Believin'", artist: "Journey", year: 1981, era: "80s90s" },
+  { id: "w-1982-billie-jean", title: "Billie Jean", artist: "Michael Jackson", year: 1982, era: "80s90s" },
+  { id: "w-1982-thriller", title: "Thriller", artist: "Michael Jackson", year: 1982, era: "80s90s" },
+  { id: "w-1982-africa", title: "Africa", artist: "Toto", year: 1982, era: "80s90s" },
+  { id: "w-1983-every-breath-you-take", title: "Every Breath You Take", artist: "The Police", year: 1983, era: "80s90s" },
+  { id: "w-1983-sweet-dreams", title: "Sweet Dreams (Are Made of This)", artist: "Eurythmics", year: 1983, era: "80s90s" },
+  { id: "w-1984-purple-rain", title: "Purple Rain", artist: "Prince", year: 1984, era: "80s90s" },
+  { id: "w-1984-like-a-virgin", title: "Like a Virgin", artist: "Madonna", year: 1984, era: "80s90s" },
+  { id: "w-1984-born-in-the-usa", title: "Born in the U.S.A.", artist: "Bruce Springsteen", year: 1984, era: "80s90s" },
+  { id: "w-1985-take-on-me", title: "Take On Me", artist: "a-ha", year: 1985, era: "80s90s" },
+  { id: "w-1985-money-for-nothing", title: "Money for Nothing", artist: "Dire Straits", year: 1985, era: "80s90s" },
+  { id: "w-1986-livin-on-a-prayer", title: "Livin' on a Prayer", artist: "Bon Jovi", year: 1986, era: "80s90s" },
+  { id: "w-1987-sweet-child-o-mine", title: "Sweet Child O' Mine", artist: "Guns N' Roses", year: 1987, era: "80s90s" },
+  { id: "w-1987-with-or-without-you", title: "With or Without You", artist: "U2", year: 1987, era: "80s90s" },
+  { id: "w-1990-thunderstruck", title: "Thunderstruck", artist: "AC/DC", year: 1990, era: "80s90s" },
+  { id: "w-1991-smells-like-teen-spirit", title: "Smells Like Teen Spirit", artist: "Nirvana", year: 1991, era: "80s90s" },
+  { id: "w-1991-losing-my-religion", title: "Losing My Religion", artist: "R.E.M.", year: 1991, era: "80s90s" },
+  { id: "w-1991-nothing-else-matters", title: "Nothing Else Matters", artist: "Metallica", year: 1991, era: "80s90s" },
+  { id: "w-1992-creep", title: "Creep", artist: "Radiohead", year: 1992, era: "80s90s" },
+  { id: "w-1994-zombie", title: "Zombie", artist: "The Cranberries", year: 1994, era: "80s90s" },
+  { id: "w-1995-wonderwall", title: "Wonderwall", artist: "Oasis", year: 1995, era: "80s90s" },
+  { id: "w-1996-wannabe", title: "Wannabe", artist: "Spice Girls", year: 1996, era: "80s90s" },
+  { id: "w-1998-baby-one-more-time", title: "...Baby One More Time", artist: "Britney Spears", year: 1998, era: "80s90s" },
+  { id: "w-1999-californication", title: "Californication", artist: "Red Hot Chili Peppers", year: 1999, era: "80s90s" },
+  { id: "w-2000-in-the-end", title: "In the End", artist: "Linkin Park", year: 2000, era: "2000s" },
+  { id: "w-2000-one-more-time", title: "One More Time", artist: "Daft Punk", year: 2000, era: "2000s" },
+  { id: "w-2002-lose-yourself", title: "Lose Yourself", artist: "Eminem", year: 2002, era: "2000s" },
+  { id: "w-2003-seven-nation-army", title: "Seven Nation Army", artist: "The White Stripes", year: 2003, era: "2000s" },
+  { id: "w-2003-mr-brightside", title: "Mr. Brightside", artist: "The Killers", year: 2003, era: "2000s" },
+  { id: "w-2006-rehab", title: "Rehab", artist: "Amy Winehouse", year: 2006, era: "2000s" },
+  { id: "w-2008-viva-la-vida", title: "Viva la Vida", artist: "Coldplay", year: 2008, era: "2000s" },
+  { id: "w-2008-poker-face", title: "Poker Face", artist: "Lady Gaga", year: 2008, era: "2000s" },
+  { id: "w-2010-rolling-in-the-deep", title: "Rolling in the Deep", artist: "Adele", year: 2010, era: "2010s" },
+  { id: "w-2013-get-lucky", title: "Get Lucky", artist: "Daft Punk", year: 2013, era: "2010s" },
+  { id: "w-2014-uptown-funk", title: "Uptown Funk", artist: "Mark Ronson", year: 2014, era: "2010s" },
+  { id: "w-2017-shape-of-you", title: "Shape of You", artist: "Ed Sheeran", year: 2017, era: "2010s" },
+  { id: "w-2019-bad-guy", title: "bad guy", artist: "Billie Eilish", year: 2019, era: "2010s" },
+  { id: "w-2019-blinding-lights", title: "Blinding Lights", artist: "The Weeknd", year: 2019, era: "2010s" },
+  { id: "w-2022-as-it-was", title: "As It Was", artist: "Harry Styles", year: 2022, era: "2020s" },
+  { id: "w-2023-flowers", title: "Flowers", artist: "Miley Cyrus", year: 2023, era: "2020s" },
+  { id: "w-2024-espresso", title: "Espresso", artist: "Sabrina Carpenter", year: 2024, era: "2020s" }
 ];
 
-// 120+ Italian artists across every era to fuel the Spotify Infinite Italian Engine (1,000+ unique tracks!).
-// Each artist can yield 8-15 distinct studio tracks via Spotify Search (market=IT), creating a ~1,200+ song pool.
+// --- 1. Italian Artists across all eras (150 artists) ---
 export const ITALIAN_ARTIST_SEEDS = {
   "60s70s": [
     "Domenico Modugno", "Mina", "Adriano Celentano", "Gino Paoli", "Luigi Tenco",
@@ -217,38 +254,125 @@ export const ITALIAN_ARTIST_SEEDS = {
     "The Kolors", "Colapesce Dimartino", "Dargen D'Amico", "Diodato", "Madame",
     "Sangiovanni", "Ariete", "Mara Sattei", "Gaia", "Tony Effe",
     "Bresh", "Shiva", "Capo Plaza", "Olly", "Lucio Corsi",
-    "Coma_Cose", "alfa", "Clara", "Rhove", "bnkr44"
+    "Coma_Cose", "Alfa", "Clara", "Rhove", "bnkr44"
+  ]
+};
+
+// --- 2. International All-Time Artists across all eras (140+ artists) ---
+export const WORLD_ARTIST_SEEDS = {
+  "60s70s": [
+    "Elvis Presley", "Chuck Berry", "The Beatles", "The Rolling Stones", "Aretha Franklin",
+    "Ben E. King", "Ray Charles", "Marvin Gaye", "Stevie Wonder", "Bob Dylan",
+    "The Doors", "Jimi Hendrix", "Led Zeppelin", "Pink Floyd", "Queen",
+    "David Bowie", "Elton John", "ABBA", "Bee Gees", "Fleetwood Mac",
+    "Eagles", "Bob Marley", "Earth, Wind & Fire", "Donna Summer", "Gloria Gaynor",
+    "Boney M.", "Supertramp", "Billy Joel", "Dire Straits", "Blondie"
+  ],
+  "80s90s": [
+    "Michael Jackson", "Madonna", "Prince", "Whitney Houston", "George Michael",
+    "Wham!", "Cyndi Lauper", "a-ha", "Depeche Mode", "Duran Duran",
+    "Tears for Fears", "Eurythmics", "Phil Collins", "Tina Turner", "Toto",
+    "Bon Jovi", "Guns N' Roses", "AC/DC", "U2", "The Police",
+    "Nirvana", "Oasis", "Blur", "Radiohead", "Red Hot Chili Peppers",
+    "R.E.M.", "The Cranberries", "Metallica", "Green Day", "Spice Girls",
+    "Backstreet Boys", "Britney Spears", "Céline Dion", "Mariah Carey", "Jamiroquai"
+  ],
+  "2000s": [
+    "Coldplay", "Beyoncé", "Eminem", "Rihanna", "Daft Punk",
+    "Lady Gaga", "Amy Winehouse", "Linkin Park", "The Killers", "The White Stripes",
+    "Arctic Monkeys", "Muse", "Franz Ferdinand", "Strokes", "Gorillaz",
+    "Outkast", "Alicia Keys", "Justin Timberlake", "Shakira", "Robbie Williams",
+    "Katy Perry", "Black Eyed Peas", "Maroon 5", "Avril Lavigne", "Evanescence"
+  ],
+  "2010s": [
+    "Adele", "Bruno Mars", "Ed Sheeran", "Taylor Swift", "The Weeknd",
+    "Rihanna", "Drake", "Calvin Harris", "Avicii", "David Guetta",
+    "Imagine Dragons", "OneRepublic", "Twenty One Pilots", "Tame Impala", "Lana Del Rey",
+    "Sia", "Sam Smith", "Ariana Grande", "Justin Bieber", "Shawn Mendes",
+    "Post Malone", "Dua Lipa", "Billie Eilish", "Stromae", "Rosalía"
+  ],
+  "2020s": [
+    "Harry Styles", "Miley Cyrus", "Sabrina Carpenter", "Olivia Rodrigo", "SZA",
+    "Doja Cat", "Bad Bunny", "Karol G", "Fred again..", "Peggy Gou",
+    "Chappell Roan", "Benson Boone", "Teddy Swims", "Hozier", "Noah Kahan",
+    "Glass Animals", "Charli XCX", "Troye Sivan", "Tate McRae", "Lola Young"
+  ]
+};
+
+// --- 3. Indie Italia Artists (55+ artists) ---
+export const INDIE_ITALIA_SEEDS = {
+  "alt_roots": [
+    "Baustelle", "Verdena", "Afterhours", "Subsonica", "Marlene Kuntz",
+    "Bluvertigo", "Tre Allegri Ragazzi Morti", "The Zen Circus", "Dente", "I Cani",
+    "Lo Stato Sociale", "Ex-Otago", "Brunori Sas", "Cosmo", "Motta",
+    "Fast Animals and Slow Kids", "Levante", "Maria Antonietta", "Colapesce", "Dimartino"
+  ],
+  "itpop_10s": [
+    "Calcutta", "Coez", "Gazzelle", "Thegiornalisti", "Tommaso Paradiso",
+    "Franco126", "Carl Brave", "Frah Quintale", "Willie Peyote", "Galeffi",
+    "Canova", "Pop X", "Giorgio Poi", "Mecna", "Dutch Nazari",
+    "Eugenio in Via Di Gioia", "Clavdio", "Viito", "Rovere", "Gio Evan"
+  ],
+  "new_indie_20s": [
+    "Pinguini Tattici Nucleari", "Colapesce Dimartino", "Coma_Cose", "Fulminacci", "Ariete",
+    "Psicologi", "La Rappresentante di Lista", "Ditonellapiaga", "Lucio Corsi", "Venerus",
+    "Tananai", "Chiello", "Generic Animal", "bnkr44", "Mace",
+    "Joan Thiele", "Emma Nolde", "Dardust"
+  ]
+};
+
+// --- 4. Classic Rock Legends (60+ artists) ---
+export const CLASSIC_ROCK_SEEDS = {
+  "rock_60s": [
+    "The Beatles", "The Rolling Stones", "Jimi Hendrix", "The Doors", "The Who",
+    "Led Zeppelin", "Pink Floyd", "Creedence Clearwater Revival", "Cream", "Janis Joplin",
+    "Bob Dylan", "The Kinks", "Santana", "Eric Clapton", "Neil Young"
+  ],
+  "rock_70s": [
+    "Queen", "Deep Purple", "Black Sabbath", "AC/DC", "Eagles",
+    "Fleetwood Mac", "David Bowie", "Bruce Springsteen", "Dire Straits", "Lynyrd Skynyrd",
+    "Aerosmith", "Kiss", "Boston", "Kansas", "Supertramp",
+    "Rush", "Genesis", "Ramones", "The Clash", "Tom Petty"
+  ],
+  "rock_80s": [
+    "Guns N' Roses", "Bon Jovi", "Van Halen", "U2", "The Police",
+    "Scorpions", "Iron Maiden", "Metallica", "Journey", "Toto",
+    "Def Leppard", "ZZ Top", "Talking Heads", "The Cure", "Vasco Rossi"
+  ],
+  "rock_90s": [
+    "Nirvana", "Pearl Jam", "Soundgarden", "Foo Fighters", "Red Hot Chili Peppers",
+    "Oasis", "R.E.M.", "Radiohead", "Green Day", "The Smashing Pumpkins",
+    "Rage Against the Machine", "The Cranberries", "Litfiba", "Ligabue", "Negrita"
   ]
 };
 
 export const PACK_OPTIONS = [
   {
+    id: "infinite-world",
+    label: "Infinito World",
+    desc: "Italiane e straniere di sempre (1958–2026)",
+    yearBounds: [1955, 2026]
+  },
+  {
     id: "infinite-italia",
-    label: "Infinito Italia (1.000+ brani)",
-    desc: "Pesca in continuo da 150 artisti italiani dal 1958 al 2026",
-    eras: ["60s70s", "80s90s", "2000s", "2010s", "2020s"]
+    label: "Infinito Italia",
+    desc: "150+ artisti italiani di tutte le epoche",
+    yearBounds: [1955, 2026]
   },
   {
-    id: "italia-classici",
-    label: "Italia Classic ('60–'90)",
-    desc: "Battisti, Mina, Celentano, Vasco, 883, Dalla, Battiato, Pausini",
-    eras: ["60s70s", "80s90s"]
+    id: "indie-italia",
+    label: "Indie Italia",
+    desc: "Calcutta, Coez, Gazzelle, Baustelle, Pinguini, Corsi",
+    yearBounds: [1994, 2026]
   },
   {
-    id: "italia-2000-oggi",
-    label: "Italia 2000–2026",
-    desc: "Tiziano Ferro, Negramaro, Indie, Rap, Sanremo e hit recenti",
-    eras: ["2000s", "2010s", "2020s"]
-  },
-  {
-    id: "italia-2020s",
-    label: "Nuova Generazione & Sanremo",
-    desc: "Måneskin, Annalisa, Mahmood, Lazza, Geolier, Pinguini, Olly",
-    eras: ["2010s", "2020s"]
+    id: "classic-rock",
+    label: "Classic Rock",
+    desc: "Beatles, Queen, Pink Floyd, Led Zeppelin, AC/DC, Nirvana",
+    yearBounds: [1962, 2005]
   }
 ];
 
-// Normalize song key for canonical year matching
 export function normalizeSongKey(title, artist) {
   const cleanTitle = (title || "")
     .toLowerCase()
@@ -266,9 +390,9 @@ export function lookupVerifiedYear(title, artist) {
   return VERIFIED_YEAR_MAP.get(normalizeSongKey(title, artist)) || null;
 }
 
-// Historical career bounds [minYear, maxYear] for classic/disbanded/deceased Italian artists
-// Prevents posthumous compilations or digital reissues (e.g. Rino Gaetano 2009) from ever passing as real release years.
+// Historical career bounds [minYear, maxYear] for classic/deceased/disbanded Italian & World artists
 export const ARTIST_CAREER_BOUNDS = {
+  // Italian
   luigitenco: [1959, 1967],
   rinogaetano: [1973, 1981],
   luciobattisti: [1966, 1994],
@@ -292,11 +416,50 @@ export const ARTIST_CAREER_BOUNDS = {
   equipe84: [1964, 1979],
   caterinacaselli: [1966, 1975],
   eiffel65: [1998, 2006],
-  articolo31: [1993, 2024],
-  clubdogo: [2003, 2024],
-  albanoerominapower: [1975, 2020],
-  matiabazar: [1975, 2015],
-  pooh: [1966, 2016]
+  // International & Classic Rock
+  elvispresley: [1954, 1977],
+  chuckberry: [1955, 1979],
+  thebeatles: [1962, 1970],
+  beatles: [1962, 1970],
+  jimihendrix: [1966, 1970],
+  thejimihendrixexperience: [1966, 1970],
+  thedoors: [1967, 1971],
+  janisjoplin: [1967, 1971],
+  cream: [1966, 1969],
+  creedenceclearwaterrevival: [1968, 1972],
+  johnlennon: [1968, 1980],
+  bobmarley: [1965, 1983],
+  bobmarleythewhalers: [1965, 1983],
+  marvingaye: [1961, 1984],
+  ledzeppelin: [1969, 1982],
+  thepolice: [1978, 1983],
+  theclash: [1977, 1985],
+  wham: [1982, 1986],
+  direstraits: [1978, 1991],
+  nirvana: [1989, 1994],
+  queen: [1973, 1995],
+  ramones: [1976, 1995],
+  raycharles: [1952, 2004],
+  michaeljackson: [1971, 2009],
+  whitneyhouston: [1985, 2009],
+  amywinehouse: [2003, 2011],
+  donnasummer: [1974, 2012],
+  pinkfloyd: [1967, 2014],
+  davidbowie: [1967, 2016],
+  prince: [1978, 2016],
+  georgemichael: [1984, 2016],
+  tompetty: [1976, 2017],
+  arethafranklin: [1961, 2017],
+  avicii: [2010, 2019],
+  daftpunk: [1995, 2021],
+  tinaturner: [1960, 2000],
+  thewhitestripes: [1999, 2007],
+  oasis: [1994, 2009],
+  rem: [1982, 2011],
+  soundgarden: [1988, 2012],
+  thecranberries: [1993, 2019],
+  beneaking: [1960, 1987],
+  beneking: [1960, 1987]
 };
 
 export function getArtistCareerBounds(artistStr) {
@@ -307,23 +470,31 @@ export function getArtistCareerBounds(artistStr) {
   return ARTIST_CAREER_BOUNDS[primary] || null;
 }
 
-export function getDemoSongsByPack(packId) {
-  const pack = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
-  const filtered = ITALIAN_VERIFIED_HITS.filter((s) => pack.eras.includes(s.era));
-  return filtered.length >= 12 ? filtered : [...ITALIAN_VERIFIED_HITS];
-}
-
-export function getArtistPoolForPack(packId) {
-  const pack = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
-  const pool = [];
-  for (const era of pack.eras) {
-    if (ITALIAN_ARTIST_SEEDS[era]) {
-      pool.push(...ITALIAN_ARTIST_SEEDS[era].map((name) => ({ name, era })));
-    }
+export function getSeedBucketsForPack(packId) {
+  if (packId === "infinite-world") {
+    // Balanced 50/50 Italian + World buckets across every era!
+    return [
+      ...Object.entries(ITALIAN_ARTIST_SEEDS).map(([era, artists]) => ({ era: `IT-${era}`, artists })),
+      ...Object.entries(WORLD_ARTIST_SEEDS).map(([era, artists]) => ({ era: `WORLD-${era}`, artists }))
+    ];
   }
-  return pool;
+  if (packId === "indie-italia") {
+    return Object.entries(INDIE_ITALIA_SEEDS).map(([era, artists]) => ({ era, artists }));
+  }
+  if (packId === "classic-rock") {
+    return Object.entries(CLASSIC_ROCK_SEEDS).map(([era, artists]) => ({ era, artists }));
+  }
+  // Default: infinite-italia
+  return Object.entries(ITALIAN_ARTIST_SEEDS).map(([era, artists]) => ({ era, artists }));
 }
 
 export function getTotalSeededArtistCount() {
-  return Object.values(ITALIAN_ARTIST_SEEDS).reduce((sum, arr) => sum + arr.length, 0);
+  const set = new Set();
+  const allGroups = [ITALIAN_ARTIST_SEEDS, WORLD_ARTIST_SEEDS, INDIE_ITALIA_SEEDS, CLASSIC_ROCK_SEEDS];
+  for (const grp of allGroups) {
+    for (const list of Object.values(grp)) {
+      for (const a of list) set.add(a.toLowerCase());
+    }
+  }
+  return set.size;
 }

@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(4500);
                 conn.setRequestProperty(
                     "User-Agent",
-                    "HitDeckItalia/1.0.3 (https://github.com/andreavolpini-web/hitdeck-italia-xbox)"
+                    "HitDeckItalia/1.0.4 (https://github.com/andreavolpini-web/hitdeck-italia-xbox)"
                 );
                 conn.setRequestProperty("Accept", "application/json");
 
