@@ -43,6 +43,14 @@ button, input, select {
   color: inherit;
 }
 
+.tv-focus,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--gold-bright) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(253, 224, 71, 0.22);
+}
+
 .fx-canvas {
   position: fixed;
   inset: 0;

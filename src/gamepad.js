@@ -165,12 +165,14 @@ export class XboxControllerManager {
       S: "DOWN",
       Enter: "CONFIRM",
       " ": "PLAY_PAUSE",
+      MediaPlayPause: "PLAY_PAUSE",
       x: "PLAY_PAUSE",
       X: "PLAY_PAUSE",
       y: "TOKEN_ACTION",
       Y: "TOKEN_ACTION",
       Escape: "BACK",
       Backspace: "BACK",
+      GoBack: "BACK",
       q: "PREV_TAB",
       e: "NEXT_TAB"
     };

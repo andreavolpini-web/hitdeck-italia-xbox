@@ -1,15 +1,13 @@
-// Application controller uniting HitDeckGame, SpotifyClient (pure random Italian catalog),
-// XboxControllerManager, SoundEngine, Hi-Fi Vinyl Console visuals, live equalizer, and confetti FX.
+// Application controller uniting HitDeckGame, FreeItalianCatalogDeck (1,000+ Italian songs, 30s real audio),
+// Xbox/Google TV Remote navigation, SoundEngine, Hi-Fi Vinyl visuals, live equalizer, and confetti FX.
 
 import {
   ITALIAN_VERIFIED_HITS,
   PACK_OPTIONS,
-  getDemoSongsByPack,
   getTotalSeededArtistCount
 } from "./deck.js";
 import { SoundEngine } from "./audio.js";
 import { XboxControllerManager } from "./gamepad.js";
-import { SpotifyClient } from "./spotify.js";
 import { FreeItalianCatalogDeck, FreePreviewAudioPlayer } from "./free-catalog.js";
 import {
   HitDeckGame,
@@ -22,7 +20,6 @@ import { XboxBridge } from "./xbox-bridge.js";
 const stageEl = document.getElementById("stage");
 const toastEl = document.getElementById("toast");
 const gamepadStatusEl = document.getElementById("gamepadStatus");
-const spotifyStatusEl = document.getElementById("spotifyStatus");
 const promptsEl = document.getElementById("xboxPrompts");
 const deckCounterEl = document.getElementById("deckCounter");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
@@ -41,7 +38,6 @@ const PACK_SWATCHES = {
 
 const game = new HitDeckGame();
 const sound = new SoundEngine();
-const spotify = new SpotifyClient();
 const freeAudio = new FreePreviewAudioPlayer(({ progressPct }) => {
   if (typeof progressPct === "number") {
     const fill = document.getElementById("audioProgressFill");
@@ -53,15 +49,12 @@ const uiState = {
   playerNames: ["Giocatore 1", "Giocatore 2"],
   targetCards: 10,
   packId: "infinite-italia",
-  sourceMode: "free-catalog", // "free-catalog" | "spotify-catalog" | "demo"
   enableChallenges: true,
   enableBonusGuess: true,
-  devices: [],
   isPlayingAudio: false,
   isBusy: false,
-  demoQueue: [],
   freeDeck: null,
-  spotifyDeck: null
+  setupFocusIndex: -1 // starts focused on GIOCA SUBITO button
 };
 
 // --- Confetti Particle FX & Live Equalizer Loops ---
@@ -98,7 +91,6 @@ function spawnConfetti(count = 80, palette = ["#16a34a", "#f59e0b", "#ef4444", "
 }
 
 function tickVisualLoops() {
-  // 1. Confetti layer
   if (fxCtx && fxCanvas) {
     if (confettiParticles.length > 0) {
       fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
@@ -123,7 +115,6 @@ function tickVisualLoops() {
     }
   }
 
-  // 2. Live spectrum visualizer on Playing screen
   const eqCanvas = document.getElementById("eqCanvas");
   if (eqCanvas) {
     const ctx = eqCanvas.getContext("2d");
@@ -159,7 +150,7 @@ function tickVisualLoops() {
 }
 requestAnimationFrame(tickVisualLoops);
 
-// --- Visual Sleeve Helpers ---
+// --- Decade Vinyl Sleeve Visuals ---
 function getDecadeSleeve(year) {
   if (year < 1970) {
     return { tag: "60s BEAT", bg: "linear-gradient(145deg,#2b2118 0%,#4d3320 55%,#8c4a27 100%)", accent: "#f5d08a", stripe: "#e07a5f", labelBg: "#f4e4c1", labelText: "#2b2118" };
@@ -239,7 +230,7 @@ function showToast(msg, isError = false) {
   toastEl.classList.remove("hidden", "error");
   if (isError) toastEl.classList.add("error");
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => toastEl.classList.add("hidden"), 4200);
+  toastTimeout = setTimeout(() => toastEl.classList.add("hidden"), 4000);
 }
 
 function escapeHtml(str) {
@@ -250,93 +241,35 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function shuffleCopy(list) {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
-// --- Deck Drawing ---
+// --- Catalog & Audio ---
 async function prepareDeckForNewGame() {
-  if (uiState.sourceMode === "free-catalog") {
-    uiState.spotifyDeck = null;
-    uiState.freeDeck = new FreeItalianCatalogDeck(uiState.packId);
-    showToast("Pesco i primi brani italiani gratuiti (audio reale 30s)...");
-    await uiState.freeDeck.ensureBuffer(16);
-    return;
-  }
-
-  if (uiState.sourceMode === "spotify-catalog") {
-    if (!spotify.isConnected()) {
-      throw new Error("Collega prima Spotify Premium oppure scegli la modalità Gratis (30s).");
-    }
-    uiState.freeDeck = null;
-    uiState.spotifyDeck = spotify.createRandomCatalogDeck(uiState.packId);
-    showToast("Pesco i primi brani casuali dal catalogo Spotify Italia...");
-    await uiState.spotifyDeck.ensureBuffer(20);
-    return;
-  }
-
-  uiState.freeDeck = null;
-  uiState.spotifyDeck = null;
-  uiState.demoQueue = shuffleCopy(getDemoSongsByPack(uiState.packId));
+  uiState.freeDeck = new FreeItalianCatalogDeck(uiState.packId);
+  showToast("Pesco i primi brani italiani dal catalogo (audio 30s)...");
+  await uiState.freeDeck.ensureBuffer(16);
 }
 
 async function drawNextSong() {
-  if (uiState.sourceMode === "free-catalog" && uiState.freeDeck) {
-    return await uiState.freeDeck.drawNext();
+  if (!uiState.freeDeck) {
+    await prepareDeckForNewGame();
   }
-  if (uiState.sourceMode === "spotify-catalog" && uiState.spotifyDeck) {
-    return await uiState.spotifyDeck.drawNext();
-  }
-  if (uiState.demoQueue.length === 0) {
-    uiState.demoQueue = shuffleCopy(getDemoSongsByPack(uiState.packId));
-  }
-  return uiState.demoQueue.shift();
+  return await uiState.freeDeck.drawNext();
 }
 
-// --- Audio Control ---
 async function playCurrentSong() {
   const song = game.currentSong;
   if (!song) return;
-
-  if (uiState.sourceMode === "free-catalog") {
-    try {
-      await freeAudio.play(song.previewUrl);
-      uiState.isPlayingAudio = true;
-    } catch (err) {
-      uiState.isPlayingAudio = false;
-      showToast("Premi X (o Riproduci) per far partire l'anteprima audio nel browser.", false);
-    }
-  } else if (uiState.sourceMode === "spotify-catalog") {
-    try {
-      await spotify.playTrack(song);
-      uiState.isPlayingAudio = true;
-    } catch (err) {
-      uiState.isPlayingAudio = false;
-      showToast(
-        `Spotify Connect: ${err.message}. Apri Spotify su Xbox o su uno speaker e premi X.`,
-        true
-      );
-    }
-  } else {
-    sound.startDemoLoop(song);
+  try {
+    await freeAudio.play(song.previewUrl);
     uiState.isPlayingAudio = true;
+  } catch {
+    uiState.isPlayingAudio = false;
+    showToast("Premi ▲ / X (o Riproduci) per far partire l'audio.", false);
   }
   render();
 }
 
 async function stopCurrentSong() {
-  if (uiState.sourceMode === "free-catalog") {
-    freeAudio.stop();
-  } else if (uiState.sourceMode === "spotify-catalog") {
-    await spotify.pausePlayback();
-  } else {
-    sound.stopDemoLoop();
-  }
+  freeAudio.stop();
   uiState.isPlayingAudio = false;
 }
 
@@ -350,7 +283,7 @@ async function togglePlayPause() {
   }
 }
 
-// --- Game Flow Actions ---
+// --- Game Flow ---
 async function startMatch() {
   if (uiState.isBusy) return;
   uiState.isBusy = true;
@@ -365,7 +298,7 @@ async function startMatch() {
       enableChallenges: uiState.enableChallenges,
       enableBonusGuess: uiState.enableBonusGuess,
       packId: uiState.packId,
-      sourceMode: uiState.sourceMode
+      sourceMode: "free-catalog"
     });
 
     const starters = [];
@@ -377,7 +310,7 @@ async function startMatch() {
     controller.rumble(0.35, 0.25, 130);
     XboxBridge.notifyHost("match_started", { players: game.players.length });
   } catch (err) {
-    showToast(err.message || "Impossibile avviare la partita.", true);
+    showToast(err.message || "Impossibile avviare la partita. Verifica la connessione internet.", true);
   } finally {
     uiState.isBusy = false;
     render();
@@ -506,143 +439,166 @@ function handleNextTurn() {
 function backToSetup() {
   stopCurrentSong();
   game.phase = PHASES.SETUP;
+  uiState.setupFocusIndex = -1;
   render();
 }
 
-// --- Xbox Controller & Keyboard Dispatcher ---
+// --- TV Remote D-Pad Lobby Focus Helper ---
+function getSetupFocusables() {
+  return Array.from(stageEl.querySelectorAll("[data-tv-nav]:not([disabled])"));
+}
+
+function applySetupFocus() {
+  const items = getSetupFocusables();
+  if (items.length === 0) return;
+
+  if (uiState.setupFocusIndex < 0 || uiState.setupFocusIndex >= items.length) {
+    const startIdx = items.findIndex((el) => el.id === "startMatchBtn");
+    uiState.setupFocusIndex = startIdx >= 0 ? startIdx : items.length - 1;
+  }
+
+  items.forEach((el, idx) => {
+    if (idx === uiState.setupFocusIndex) {
+      el.classList.add("tv-focus");
+      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    } else {
+      el.classList.remove("tv-focus");
+    }
+  });
+}
+
+function moveSetupFocus(delta) {
+  const items = getSetupFocusables();
+  if (items.length === 0) return;
+  uiState.setupFocusIndex = (uiState.setupFocusIndex + delta + items.length) % items.length;
+  sound.sfxMove();
+  applySetupFocus();
+}
+
+function activateSetupFocus() {
+  const items = getSetupFocusables();
+  const target = items[uiState.setupFocusIndex];
+  if (target) {
+    target.click();
+  } else {
+    startMatch();
+  }
+}
+
+// --- Unified Action Dispatcher (Google TV Remote + Xbox Gamepad + Keyboard) ---
+async function handleControlAction(action) {
+  if (uiState.isBusy) return;
+
+  if (game.phase === PHASES.SETUP) {
+    if (action === "LEFT" || action === "UP") moveSetupFocus(-1);
+    else if (action === "RIGHT" || action === "DOWN") moveSetupFocus(1);
+    else if (action === "CONFIRM") activateSetupFocus();
+    return;
+  }
+
+  if (game.phase === PHASES.TURN_READY) {
+    if (action === "CONFIRM") await startActiveTurn();
+    if (action === "BACK") backToSetup();
+    return;
+  }
+
+  if (game.phase === PHASES.PLAYING) {
+    if (action === "LEFT") {
+      game.moveSlot(-1);
+      sound.sfxMove();
+      render();
+    } else if (action === "RIGHT") {
+      game.moveSlot(1);
+      sound.sfxMove();
+      render();
+    } else if (action === "CONFIRM") {
+      await confirmPlacement();
+    } else if (action === "PLAY_PAUSE" || action === "UP") {
+      await togglePlayPause();
+    } else if (action === "TOKEN_ACTION" || action === "DOWN") {
+      await handleSkipSongWithToken();
+    } else if (action === "BACK") {
+      backToSetup();
+    }
+    return;
+  }
+
+  if (game.phase === PHASES.CHALLENGE) {
+    if (action === "CONFIRM") {
+      await confirmChallengeAndReveal();
+    } else if (action === "LEFT" && game.challenge) {
+      game.moveSlot(-1);
+      sound.sfxMove();
+      render();
+    } else if (action === "RIGHT" && game.challenge) {
+      game.moveSlot(1);
+      sound.sfxMove();
+      render();
+    } else if (action === "TOKEN_ACTION" || action === "DOWN") {
+      const eligible = game.players
+        .map((p, i) => ({ p, i }))
+        .filter(({ p, i }) => i !== game.currentPlayerIndex && p.tokens >= 1);
+      if (eligible.length > 0) {
+        const currIdx = game.challenge
+          ? eligible.findIndex((e) => e.i === game.challenge.challengerIndex)
+          : -1;
+        const next = eligible[(currIdx + 1) % eligible.length];
+        game.selectChallenger(next.i);
+        sound.sfxSteal();
+        render();
+      }
+    } else if (action === "BACK") {
+      game.cancelChallenge();
+      sound.sfxMove();
+      render();
+    }
+    return;
+  }
+
+  if (game.phase === PHASES.REVEAL) {
+    if (action === "CONFIRM") {
+      handleNextTurn();
+    } else if ((action === "TOKEN_ACTION" || action === "DOWN") && game.config.enableBonusGuess) {
+      if (game.awardBonusToken()) {
+        sound.sfxCorrect();
+        spawnConfetti(35, ["#f59e0b", "#fde047"]);
+        showToast(`+1 Gettone bonus a ${game.currentPlayer.name}!`);
+        render();
+      }
+    }
+    return;
+  }
+
+  if (game.phase === PHASES.GAME_OVER) {
+    if (action === "CONFIRM") await startMatch();
+    if (action === "BACK") backToSetup();
+  }
+}
+
+// Expose bridge hook so native Google TV Android WebView can forward TV remote keys directly
+window.__hitdeckDispatchAction = (action) => {
+  handleControlAction(action);
+};
+
 const controller = new XboxControllerManager(
-  async (action) => {
-    if (uiState.isBusy) return;
-
-    if (game.phase === PHASES.SETUP) {
-      if (action === "CONFIRM") await startMatch();
-      return;
-    }
-
-    if (game.phase === PHASES.TURN_READY) {
-      if (action === "CONFIRM") await startActiveTurn();
-      if (action === "BACK") backToSetup();
-      return;
-    }
-
-    if (game.phase === PHASES.PLAYING) {
-      if (action === "LEFT") {
-        game.moveSlot(-1);
-        sound.sfxMove();
-        render();
-      } else if (action === "RIGHT") {
-        game.moveSlot(1);
-        sound.sfxMove();
-        render();
-      } else if (action === "CONFIRM") {
-        await confirmPlacement();
-      } else if (action === "PLAY_PAUSE") {
-        await togglePlayPause();
-      } else if (action === "TOKEN_ACTION") {
-        await handleSkipSongWithToken();
-      } else if (action === "BACK") {
-        backToSetup();
-      }
-      return;
-    }
-
-    if (game.phase === PHASES.CHALLENGE) {
-      if (action === "CONFIRM") {
-        await confirmChallengeAndReveal();
-      } else if (action === "LEFT" && game.challenge) {
-        game.moveSlot(-1);
-        sound.sfxMove();
-        render();
-      } else if (action === "RIGHT" && game.challenge) {
-        game.moveSlot(1);
-        sound.sfxMove();
-        render();
-      } else if (action === "TOKEN_ACTION") {
-        const eligible = game.players
-          .map((p, i) => ({ p, i }))
-          .filter(({ p, i }) => i !== game.currentPlayerIndex && p.tokens >= 1);
-        if (eligible.length > 0) {
-          const currIdx = game.challenge
-            ? eligible.findIndex((e) => e.i === game.challenge.challengerIndex)
-            : -1;
-          const next = eligible[(currIdx + 1) % eligible.length];
-          game.selectChallenger(next.i);
-          sound.sfxSteal();
-          render();
-        }
-      } else if (action === "BACK") {
-        game.cancelChallenge();
-        sound.sfxMove();
-        render();
-      }
-      return;
-    }
-
-    if (game.phase === PHASES.REVEAL) {
-      if (action === "CONFIRM") {
-        handleNextTurn();
-      } else if (action === "TOKEN_ACTION" && game.config.enableBonusGuess) {
-        if (game.awardBonusToken()) {
-          sound.sfxCorrect();
-          spawnConfetti(35, ["#f59e0b", "#fde047"]);
-          showToast(`+1 Gettone bonus a ${game.currentPlayer.name}!`);
-          render();
-        }
-      }
-      return;
-    }
-
-    if (game.phase === PHASES.GAME_OVER) {
-      if (action === "CONFIRM") await startMatch();
-      if (action === "BACK") backToSetup();
-    }
-  },
+  (action) => handleControlAction(action),
   ({ connectedCount, primaryName }) => {
     if (connectedCount > 0) {
       gamepadStatusEl.classList.add("ok");
-      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Pad Xbox (${connectedCount}) connesso</span>`;
+      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Controller (${connectedCount}) connesso</span>`;
       showToast(`Controller rilevato: ${primaryName.slice(0, 42)}`);
     } else {
       gamepadStatusEl.classList.remove("ok");
-      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Pad Xbox / Tastiera</span>`;
+      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Telecomando / Pad / Tastiera</span>`;
     }
   }
 );
 
-async function refreshSpotifyDevices() {
-  if (!spotify.isConnected()) return;
-  try {
-    uiState.devices = await spotify.getDevices();
-    updateHeaderBadges();
-    render();
-  } catch (err) {
-    showToast(`Dispositivi Spotify: ${err.message}`, true);
-  }
-}
-
 function updateHeaderBadges() {
-  if (uiState.sourceMode === "free-catalog") {
-    spotifyStatusEl.classList.add("ok");
-    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Audio: Gratis 30s (∞ Italia)</span>`;
-  } else if (uiState.sourceMode === "spotify-catalog" && spotify.isConnected()) {
-    spotifyStatusEl.classList.add("ok");
-    const dev = uiState.devices.find((d) => d.id === spotify.selectedDeviceId);
-    const label = dev ? `Spotify: ${dev.name}` : "Spotify: Connesso";
-    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>${escapeHtml(label)}</span>`;
-  } else if (uiState.sourceMode === "spotify-catalog") {
-    spotifyStatusEl.classList.remove("ok");
-    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Spotify: Non collegato</span>`;
+  if (uiState.freeDeck) {
+    deckCounterEl.textContent = `Catalogo Italia · ${uiState.freeDeck.discoveredTotal} brani pescati (∞)`;
   } else {
-    spotifyStatusEl.classList.remove("ok");
-    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Modalità Demo Offline</span>`;
-  }
-
-  if (uiState.sourceMode === "free-catalog" && uiState.freeDeck) {
-    deckCounterEl.textContent = `Catalogo Italia Gratis · ${uiState.freeDeck.discoveredTotal} brani pescati (∞)`;
-  } else if (uiState.sourceMode === "spotify-catalog" && uiState.spotifyDeck) {
-    deckCounterEl.textContent = `Catalogo Spotify Italia · ${uiState.spotifyDeck.discoveredTotal} pescati (∞)`;
-  } else {
-    deckCounterEl.textContent = `Catalogo Italia Gratis (30s · ${getTotalSeededArtistCount()}+ artisti · ∞)`;
+    deckCounterEl.textContent = `Catalogo Italia Gratis · ${getTotalSeededArtistCount()}+ artisti · 1.000+ brani (∞)`;
   }
 }
 
@@ -735,18 +691,16 @@ function renderTimeline({ interactive = false, challengeMode = false } = {}) {
 }
 
 function renderSetup() {
-  const isSpotifyConnected = spotify.isConnected();
-  const redirectUri = spotify.getRedirectUri();
   const showcase = [ITALIAN_VERIFIED_HITS[8], ITALIAN_VERIFIED_HITS[29], ITALIAN_VERIFIED_HITS[101]];
 
   stageEl.innerHTML = `
     <section class="hero-banner">
       <div class="hero-copy">
-        <div class="hero-kicker">Xbox Living Room Music Show</div>
+        <div class="hero-kicker">Living Room Music Show · 100% Gratis</div>
         <h2 class="hero-headline">Ascolta la hit italiana, indovina l'anno e completa la tua collezione di vinili.</h2>
         <p class="hero-desc">
-          <strong>100% gratis e senza login:</strong> pesca casualmente da oltre <strong>1.000 brani italiani (1958–2026)</strong>
-          con anteprime audio originali da 30 secondi direttamente su <strong>Xbox Edge</strong>, sfide <strong>RUBA!</strong> e controllo nativo da gamepad.
+          Pesca casualmente da oltre <strong>1.000 brani italiani reali (1958–2026)</strong> con anteprime audio da 30 secondi,
+          correzione automatica dei remaster e sfide <strong>RUBA!</strong> dal divano.
         </p>
       </div>
       <div class="fanned-sleeves" aria-hidden="true">
@@ -776,8 +730,8 @@ function renderSetup() {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
             <span class="field-label" style="margin:0;">Giocatori sul divano (${uiState.playerNames.length} / 6)</span>
             <div class="option-pills">
-              <button class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" id="addPlayerBtn" type="button" ${uiState.playerNames.length >= 6 ? "disabled" : ""}>+ Aggiungi</button>
-              <button class="btn" style="padding:6px 12px; font-size:0.8rem;" id="removePlayerBtn" type="button" ${uiState.playerNames.length <= 1 ? "disabled" : ""}>− Rimuovi</button>
+              <button class="btn btn-primary" data-tv-nav style="padding:6px 12px; font-size:0.8rem;" id="addPlayerBtn" type="button" ${uiState.playerNames.length >= 6 ? "disabled" : ""}>+ Aggiungi</button>
+              <button class="btn" data-tv-nav style="padding:6px 12px; font-size:0.8rem;" id="removePlayerBtn" type="button" ${uiState.playerNames.length <= 1 ? "disabled" : ""}>− Rimuovi</button>
             </div>
           </div>
 
@@ -801,13 +755,13 @@ function renderSetup() {
           </div>
         </div>
 
-        <div class="field-group">
+        <div class="field-group" style="margin-bottom:0;">
           <span class="field-label">Fascia Musica Italiana</span>
           <div class="pack-cards">
             ${PACK_OPTIONS.map((p) => {
               const swatches = PACK_SWATCHES[p.id] || ["#d97706", "#16a34a", "#dc2626"];
               return `
-                <button type="button" class="pack-card ${p.id === uiState.packId ? "active" : ""}" data-pack="${p.id}">
+                <button type="button" data-tv-nav class="pack-card ${p.id === uiState.packId ? "active" : ""}" data-pack="${p.id}">
                   <div class="pack-swatches">
                     ${swatches.map((c) => `<span style="background:${c}"></span>`).join("")}
                   </div>
@@ -818,139 +772,44 @@ function renderSetup() {
             }).join("")}
           </div>
         </div>
-
-        <div class="field-group">
-          <span class="field-label">Obiettivo vinili per vincere</span>
-          <div class="option-pills">
-            ${[5, 8, 10]
-              .map(
-                (n) =>
-                  `<button type="button" class="pill-btn ${uiState.targetCards === n ? "active" : ""}" data-target-cards="${n}">${n} Vinili ${n === 5 ? "(Veloce)" : n === 10 ? "(Classica)" : ""}</button>`
-              )
-              .join("")}
-          </div>
-        </div>
-
-        <label class="toggle-row">
-          <span>Sfida <strong>"RUBA!"</strong> con gettoni tra giocatori</span>
-          <input type="checkbox" id="toggleChallenges" ${uiState.enableChallenges ? "checked" : ""} />
-        </label>
-        <label class="toggle-row">
-          <span>Bonus <strong>+1 Gettone</strong> se indovini Artista &amp; Titolo</span>
-          <input type="checkbox" id="toggleBonus" ${uiState.enableBonusGuess ? "checked" : ""} />
-        </label>
-
-        <div style="margin-top:18px;">
-          <button class="btn btn-primary btn-lg" style="width:100%;" id="startMatchBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
-            <span class="xb a" style="background:#0a4f0a;">A</span>
-            <span>${uiState.isBusy ? "Pesco brani casuali..." : "GIOCA SUBITO"}</span>
-          </button>
-        </div>
       </section>
 
-      <section class="panel">
-        <h2 class="section-title">2. Sorgente Audio &amp; Guida Xbox</h2>
+      <section class="panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+        <div>
+          <h2 class="section-title">2. Regole della Serata</h2>
 
-        <div class="field-group">
-          <span class="field-label">Modalità musica</span>
-          <div class="option-pills">
-            <button type="button" class="pill-btn ${uiState.sourceMode === "free-catalog" ? "active" : ""}" data-source-mode="free-catalog">
-              Gratis · Audio 30s (∞ Italia)
-            </button>
-            <button type="button" class="pill-btn ${uiState.sourceMode === "spotify-catalog" ? "active" : ""}" data-source-mode="spotify-catalog">
-              Spotify Premium (Brani interi)
-            </button>
-            <button type="button" class="pill-btn ${uiState.sourceMode === "demo" ? "active" : ""}" data-source-mode="demo">
-              Demo Offline
-            </button>
+          <div class="field-group">
+            <span class="field-label">Obiettivo vinili per vincere</span>
+            <div class="option-pills">
+              ${[5, 8, 10]
+                .map(
+                  (n) =>
+                    `<button type="button" data-tv-nav class="pill-btn ${uiState.targetCards === n ? "active" : ""}" data-target-cards="${n}">${n} Vinili ${n === 5 ? "(Veloce)" : n === 10 ? "(Classica)" : ""}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+
+          <button type="button" data-tv-nav id="toggleChallengesBtn" class="toggle-row" style="width:100%; cursor:pointer; text-align:left;">
+            <span>Sfida <strong>"RUBA!"</strong> con gettoni tra giocatori</span>
+            <strong style="color:${uiState.enableChallenges ? "#4ade80" : "var(--text-muted)"}">${uiState.enableChallenges ? "ATTIVA" : "OFF"}</strong>
+          </button>
+
+          <button type="button" data-tv-nav id="toggleBonusBtn" class="toggle-row" style="width:100%; cursor:pointer; text-align:left;">
+            <span>Bonus <strong>+1 Gettone</strong> se indovini Artista &amp; Titolo</span>
+            <strong style="color:${uiState.enableBonusGuess ? "#4ade80" : "var(--text-muted)"}">${uiState.enableBonusGuess ? "ATTIVO" : "OFF"}</strong>
+          </button>
+
+          <div class="info-note" style="margin-top:12px;">
+            <strong>Comandi Telecomando TV / Controller:</strong><br/>
+            <code>◀ ▶</code> sposta la carta · <code>OK / A</code> conferma · <code>▲ / X</code> Play/Pausa audio · <code>▼ / Y</code> cambia brano (1 gett.) o sfida <strong>RUBA!</strong> · <code>Indietro / B</code> menu.
           </div>
         </div>
 
-        ${
-          uiState.sourceMode === "free-catalog"
-            ? `
-            <div class="info-note" style="margin-bottom:14px; border-color:rgba(22,163,74,0.45); background:rgba(16,124,16,0.12);">
-              <strong style="color:#86efac;">✓ Tutto pronto! Zero account e zero abbonamenti</strong><br/>
-              Il gioco pesca casualmente da <strong>oltre 1.000 brani italiani reali</strong> (1958–2026,
-              ${getTotalSeededArtistCount()}+ artisti e parole italiane sul catalogo IT) riproducendo
-              <strong>30 secondi veri del brano originale</strong> in loop, con correzione automatica degli anni dei remaster.
-            </div>
-
-            <div class="info-note" style="margin-bottom:14px;">
-              <strong>Come giocare subito su Xbox (Microsoft Edge):</strong><br/>
-              1. Apri questo sito su <strong>Microsoft Edge</strong> dalla tua Xbox (non serve aprire Spotify!).<br/>
-              2. Premi <strong>⛶ Schermo intero</strong> in alto a destra.<br/>
-              3. Premi il tasto <strong>Menu (≡)</strong> sul controller → <strong>Usa controlli di gioco</strong>.<br/>
-              4. Premi <strong>GIOCA SUBITO</strong> e divertiti dal divano con <code>D-Pad</code>, <code>A</code>, <code>B</code>, <code>X</code>, <code>Y</code>!
-            </div>
-
-            <div class="info-note">
-              <strong>Comandi controller Xbox:</strong><br/>
-              <code>◀ ▶</code> sposta carta · <code>A</code> conferma · <code>X</code> Play/Pausa audio · <code>Y</code> cambia brano (1 gettone) o sfida <strong>RUBA!</strong>
-            </div>
-          `
-            : uiState.sourceMode === "spotify-catalog"
-              ? `
-            <div class="info-note" style="margin-bottom:14px;">
-              <strong>Opzione Spotify Premium:</strong> pesca casualmente dal catalogo globale Spotify (<code>market=IT</code>, nessuna playlist personale) comandando l'app Spotify in background sulla Xbox via Spotify Connect.
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="clientIdInput">Spotify Client ID (richiede Spotify Premium)</label>
-              <input
-                class="text-input"
-                id="clientIdInput"
-                value="${escapeHtml(spotify.clientId)}"
-                placeholder="Incolla il Client ID da developer.spotify.com"
-              />
-            </div>
-
-            <div class="option-pills" style="margin-bottom:14px;">
-              ${
-                !isSpotifyConnected
-                  ? `<button class="btn btn-primary" id="spotifyLoginBtn" type="button">Connetti Spotify (PKCE)</button>`
-                  : `
-                    <button class="btn" id="refreshDevicesBtn" type="button">Aggiorna Xbox / Speaker</button>
-                    <button class="btn btn-danger" id="spotifyLogoutBtn" type="button">Disconnetti</button>
-                  `
-              }
-              <button class="btn" id="copyRedirectBtn" type="button">Copia Redirect URI</button>
-              ${spotify.clientId ? `<button class="btn" id="copyXboxLinkBtn" type="button">Copia link con Client ID</button>` : ""}
-            </div>
-
-            ${
-              isSpotifyConnected
-                ? `
-                <div class="field-group">
-                  <label class="field-label" for="deviceSelect">Dispositivo Spotify Connect</label>
-                  <select class="select-input" id="deviceSelect">
-                    ${
-                      uiState.devices.length === 0
-                        ? `<option value="">Nessun dispositivo attivo — apri Spotify sulla Xbox!</option>`
-                        : uiState.devices
-                            .map(
-                              (d) =>
-                                `<option value="${escapeHtml(d.id)}" ${d.id === spotify.selectedDeviceId ? "selected" : ""}>${escapeHtml(d.name)} (${escapeHtml(d.type)})${d.is_active ? " · Attivo" : ""}</option>`
-                            )
-                            .join("")
-                    }
-                  </select>
-                </div>
-              `
-                : `
-                <div class="info-note">
-                  <strong>Redirect URI da inserire su developer.spotify.com:</strong><br/>
-                  <code>${escapeHtml(redirectUri)}</code>
-                </div>
-              `
-            }
-          `
-              : `
-            <div class="info-note">
-              <strong>Modalità Demo Offline (118 classici italiani):</strong> usa il mazzo interno con indizi testuali e synth locale quando sei senza connessione internet.
-            </div>
-          `
-        }
+        <button class="btn btn-primary btn-lg" data-tv-nav style="width:100%;" id="startMatchBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
+          <span class="xb a" style="background:#0a4f0a;">OK</span>
+          <span>${uiState.isBusy ? "Pesco i brani italiani..." : "GIOCA SUBITO"}</span>
+        </button>
       </section>
     </div>
   `;
@@ -964,6 +823,7 @@ function renderSetup() {
   document.getElementById("addPlayerBtn")?.addEventListener("click", () => {
     if (uiState.playerNames.length < 6) {
       uiState.playerNames.push(`Giocatore ${uiState.playerNames.length + 1}`);
+      sound.sfxMove();
       render();
     }
   });
@@ -971,6 +831,7 @@ function renderSetup() {
   document.getElementById("removePlayerBtn")?.addEventListener("click", () => {
     if (uiState.playerNames.length > 1) {
       uiState.playerNames.pop();
+      sound.sfxMove();
       render();
     }
   });
@@ -991,71 +852,20 @@ function renderSetup() {
     });
   });
 
-  stageEl.querySelectorAll("[data-source-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      uiState.sourceMode = btn.dataset.sourceMode;
-      sound.sfxMove();
-      render();
-    });
-  });
-
-  document.getElementById("toggleChallenges")?.addEventListener("change", (e) => {
-    uiState.enableChallenges = e.target.checked;
-  });
-
-  document.getElementById("toggleBonus")?.addEventListener("change", (e) => {
-    uiState.enableBonusGuess = e.target.checked;
-  });
-
-  document.getElementById("clientIdInput")?.addEventListener("change", (e) => {
-    spotify.setClientId(e.target.value);
+  document.getElementById("toggleChallengesBtn")?.addEventListener("click", () => {
+    uiState.enableChallenges = !uiState.enableChallenges;
+    sound.sfxMove();
     render();
   });
 
-  document.getElementById("copyRedirectBtn")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(redirectUri);
-      showToast("Redirect URI copiato! Incollalo su developer.spotify.com.");
-    } catch {
-      showToast(`Copia manuale: ${redirectUri}`);
-    }
-  });
-
-  document.getElementById("copyXboxLinkBtn")?.addEventListener("click", async () => {
-    const shareUrl = spotify.getShareableConfigUrl();
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast("Link rapido copiato! Aprilo su Xbox Edge per salvare il Client ID senza digitarlo.");
-    } catch {
-      showToast(`Link: ${shareUrl}`);
-    }
-  });
-
-  document.getElementById("spotifyLoginBtn")?.addEventListener("click", async () => {
-    const val = document.getElementById("clientIdInput")?.value || "";
-    try {
-      await spotify.startPkceLogin(val);
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
-  document.getElementById("spotifyLogoutBtn")?.addEventListener("click", () => {
-    spotify.disconnect();
-    uiState.devices = [];
-    uiState.sourceMode = "demo";
-    updateHeaderBadges();
+  document.getElementById("toggleBonusBtn")?.addEventListener("click", () => {
+    uiState.enableBonusGuess = !uiState.enableBonusGuess;
+    sound.sfxMove();
     render();
-  });
-
-  document.getElementById("refreshDevicesBtn")?.addEventListener("click", refreshSpotifyDevices);
-
-  document.getElementById("deviceSelect")?.addEventListener("change", (e) => {
-    spotify.selectedDeviceId = e.target.value;
-    updateHeaderBadges();
   });
 
   document.getElementById("startMatchBtn")?.addEventListener("click", startMatch);
+  applySetupFocus();
 }
 
 function renderTurnReady() {
@@ -1065,18 +875,18 @@ function renderTurnReady() {
     ${renderScoreboard()}
     <section class="panel hero-card" style="background:linear-gradient(145deg,#181715 0%, ${p.color} 150%);">
       <div class="player-avatar" style="width:66px; height:66px; font-size:1.3rem; margin:0 auto 14px; background:${p.color}; border:2px solid rgba(255,255,255,0.45);">${badge}</div>
-      <div class="hero-kicker">Passa il controller Xbox</div>
+      <div class="hero-kicker">Passa il telecomando / controller</div>
       <h2 class="hero-headline" style="margin-bottom:8px;">${escapeHtml(p.name)}</h2>
       <p class="hero-desc" style="margin-bottom:24px;">
         Hai <strong>${p.timeline.length}/${game.config.targetCards}</strong> vinili nella collezione e
         <strong>${p.tokens}</strong> gettoni. Pronto a pescare un brano italiano a caso?
       </p>
       <div class="option-pills" style="justify-content:center;">
-        <button class="btn btn-primary btn-lg" id="drawSongBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
-          <span class="xb a" style="background:#0a4f0a;">A</span>
+        <button class="btn btn-primary btn-lg tv-focus" id="drawSongBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
+          <span class="xb a" style="background:#0a4f0a;">OK</span>
           <span>${uiState.isBusy ? "Pesco dal catalogo..." : "METTI SU IL VINILE"}</span>
         </button>
-        <button class="btn" id="backSetupBtn" type="button">Lobby (B)</button>
+        <button class="btn" id="backSetupBtn" type="button">Lobby (Indietro)</button>
       </div>
     </section>
   `;
@@ -1087,7 +897,6 @@ function renderTurnReady() {
 
 function renderPlaying() {
   const p = game.currentPlayer;
-  const song = game.currentSong;
   const slotText = describeSlot(p.timeline, game.selectedSlot);
 
   stageEl.innerHTML = `
@@ -1103,13 +912,7 @@ function renderPlaying() {
 
         <h2 class="hero-headline" style="font-size:1.65rem; margin:0 0 8px;">In che anno è uscita questa hit?</h2>
         <p class="hero-desc" style="font-size:0.88rem;">
-          ${
-            uiState.sourceMode === "free-catalog"
-              ? "Ascolta l'anteprima reale da 30 secondi (in loop) — titolo, artista e anno sono nascosti!"
-              : uiState.sourceMode === "spotify-catalog"
-                ? "Audio in riproduzione via Spotify Connect su Xbox (titolo, artista e anno nascosti!)."
-                : `Indizio modalità demo offline: <strong>${escapeHtml(song.artist)}</strong> — <em>${escapeHtml(song.hint || "Musica Italiana")}</em>`
-          }
+          Ascolta l'anteprima da 30 secondi in loop — titolo, artista e anno restano nascosti fino al reveal!
         </p>
 
         <div class="eq-row">
@@ -1117,24 +920,22 @@ function renderPlaying() {
           <span class="slot-readout">Posizione: ${escapeHtml(slotText)}</span>
         </div>
 
-        ${
-          uiState.sourceMode === "free-catalog"
-            ? `<div class="audio-progress-track" aria-hidden="true"><div class="audio-progress-fill" id="audioProgressFill"></div></div>`
-            : ""
-        }
+        <div class="audio-progress-track" aria-hidden="true">
+          <div class="audio-progress-fill" id="audioProgressFill"></div>
+        </div>
       </div>
 
       <div class="action-stack">
         <button class="btn btn-primary" id="lockPlacementBtn" type="button">
-          <span class="xb a" style="background:#0a4f0a;">A</span>
+          <span class="xb a" style="background:#0a4f0a;">OK</span>
           <span>BLOCCA QUI</span>
         </button>
         <button class="btn btn-blue" id="toggleAudioBtn" type="button">
-          <span class="xb x" style="background:#1e3a8a;">X</span>
+          <span class="xb x" style="background:#1e3a8a;">▲</span>
           <span>${uiState.isPlayingAudio ? "PAUSA" : "RIPRODUCI"}</span>
         </button>
         <button class="btn btn-gold" id="skipSongBtn" type="button" ${p.tokens < 1 ? "disabled" : ""}>
-          <span class="xb y" style="background:#78350f;">Y</span>
+          <span class="xb y" style="background:#78350f;">▼</span>
           <span>CAMBIA (1 gett.)</span>
         </button>
         <button class="btn" id="buyCardBtn" type="button" ${p.tokens < 3 ? "disabled" : ""}>
@@ -1145,7 +946,7 @@ function renderPlaying() {
 
     <section class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — sposta con D-Pad ◀ ▶</span>
+        <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — sposta con ◀ ▶</span>
         <span class="brand-sub" style="font-family:monospace;">← Più vecchia · Più recente →</span>
       </div>
       ${renderTimeline({ interactive: true })}
@@ -1198,9 +999,9 @@ function renderChallenge() {
           `
           )
           .join("")}
-        ${game.challenge ? `<button type="button" class="btn" id="cancelChallengeBtn">Annulla (B)</button>` : ""}
+        ${game.challenge ? `<button type="button" class="btn" id="cancelChallengeBtn">Annulla (Indietro)</button>` : ""}
         <button type="button" class="btn btn-primary" id="revealNowBtn">
-          <span class="xb a" style="background:#0a4f0a;">A</span>
+          <span class="xb a" style="background:#0a4f0a;">OK</span>
           <span>${game.challenge ? "CONFERMA SFIDA E RIVELA" : "NESSUNA SFIDA · RIVELA"}</span>
         </button>
       </div>
@@ -1211,7 +1012,7 @@ function renderChallenge() {
         ${
           game.challenge
             ? `Scegli la posizione di ${escapeHtml(game.players[game.challenge.challengerIndex].name)} con ◀ ▶`
-            : "Seleziona uno sfidante qui sopra oppure premi A per scoprire l'anno"
+            : "Premi ▼ / Y per scegliere uno sfidante oppure OK / A per scoprire l'anno"
         }
       </div>
       ${renderTimeline({ challengeMode: true })}
@@ -1284,14 +1085,14 @@ function renderReveal() {
             game.config.enableBonusGuess && !game.bonusAwardedThisTurn && active.tokens < game.config.maxTokens
               ? `
                 <button class="btn btn-gold" id="bonusTokenBtn" type="button">
-                  <span class="xb y" style="background:#78350f;">Y</span>
+                  <span class="xb y" style="background:#78350f;">▼</span>
                   <span>Indovinato Artista &amp; Titolo (+1 Gettone)</span>
                 </button>
               `
               : ""
           }
-          <button class="btn btn-primary btn-lg" id="nextTurnBtn" type="button">
-            <span class="xb a" style="background:#0a4f0a;">A</span>
+          <button class="btn btn-primary btn-lg tv-focus" id="nextTurnBtn" type="button">
+            <span class="xb a" style="background:#0a4f0a;">OK</span>
             <span>${game.winnerIndex !== null ? "VAI AL PODIO!" : "PROSSIMO TURNO"}</span>
           </button>
         </div>
@@ -1326,11 +1127,11 @@ function renderGameOver() {
           </div>
         </div>
         <div class="option-pills" style="justify-content:center;">
-          <button class="btn btn-primary btn-lg" id="rematchBtn" type="button">
-            <span class="xb a" style="background:#0a4f0a;">A</span>
+          <button class="btn btn-primary btn-lg tv-focus" id="rematchBtn" type="button">
+            <span class="xb a" style="background:#0a4f0a;">OK</span>
             <span>RIVINCITA IMMEDIATA</span>
           </button>
-          <button class="btn" id="menuBtn" type="button">Torna alla Lobby (B)</button>
+          <button class="btn" id="menuBtn" type="button">Torna alla Lobby (Indietro)</button>
         </div>
       </div>
     </section>
@@ -1343,32 +1144,32 @@ function renderGameOver() {
 function renderFooterPrompts() {
   const map = {
     [PHASES.SETUP]: [
-      { key: "dpad", label: "Scegli opzioni" },
-      { key: "a", label: "Gioca subito" }
+      { key: "dpad", text: "◀▶▲▼", label: "Scegli opzioni" },
+      { key: "a", text: "OK", label: "Seleziona / Gioca" }
     ],
     [PHASES.TURN_READY]: [
-      { key: "a", label: "Metti su il vinile" },
-      { key: "b", label: "Lobby" }
+      { key: "a", text: "OK", label: "Metti su il vinile" },
+      { key: "b", text: "↩", label: "Lobby" }
     ],
     [PHASES.PLAYING]: [
-      { key: "dpad", label: "◀ ▶ Sposta carta" },
-      { key: "a", label: "Blocca qui" },
-      { key: "x", label: "Play / Pausa" },
-      { key: "y", label: "Cambia (1 gett.)" }
+      { key: "dpad", text: "◀ ▶", label: "Sposta carta" },
+      { key: "a", text: "OK", label: "Blocca qui" },
+      { key: "x", text: "▲", label: "Play / Pausa" },
+      { key: "y", text: "▼", label: "Cambia (1 gett.)" }
     ],
     [PHASES.CHALLENGE]: [
-      { key: "y", label: "Sfidante RUBA!" },
-      { key: "dpad", label: "◀ ▶ Slot sfida" },
-      { key: "a", label: "Rivela anno" },
-      { key: "b", label: "Annulla sfida" }
+      { key: "y", text: "▼", label: "Sfidante RUBA!" },
+      { key: "dpad", text: "◀ ▶", label: "Slot sfida" },
+      { key: "a", text: "OK", label: "Rivela anno" },
+      { key: "b", text: "↩", label: "Annulla sfida" }
     ],
     [PHASES.REVEAL]: [
-      { key: "a", label: "Prossimo turno" },
-      { key: "y", label: "+1 Gettone bonus" }
+      { key: "a", text: "OK", label: "Prossimo turno" },
+      { key: "y", text: "▼", label: "+1 Gettone bonus" }
     ],
     [PHASES.GAME_OVER]: [
-      { key: "a", label: "Rivincita" },
-      { key: "b", label: "Lobby" }
+      { key: "a", text: "OK", label: "Rivincita" },
+      { key: "b", text: "↩", label: "Lobby" }
     ]
   };
 
@@ -1377,7 +1178,7 @@ function renderFooterPrompts() {
     .map(
       (item) => `
       <span class="prompt">
-        <span class="xb ${item.key}">${item.key === "dpad" ? "D-PAD" : item.key.toUpperCase()}</span>
+        <span class="xb ${item.key}">${item.text}</span>
         <span>${escapeHtml(item.label)}</span>
       </span>
     `
@@ -1400,7 +1201,6 @@ function render() {
 soundToggleBtn.addEventListener("click", () => {
   sound.muted = !sound.muted;
   freeAudio.setMuted(sound.muted);
-  if (sound.muted) sound.stopDemoLoop();
   soundToggleBtn.textContent = sound.muted ? "♪ Audio OFF" : "♪ Audio ON";
 });
 
@@ -1414,7 +1214,7 @@ fullscreenBtn?.addEventListener("click", async () => {
       fullscreenBtn.textContent = "⛶ Schermo intero";
     }
   } catch {
-    showToast("Su Xbox Edge puoi anche premere Menu (≡) → Schermo intero.");
+    showToast("Puoi attivare lo schermo intero dal menu del browser TV.");
   }
 });
 
@@ -1424,28 +1224,13 @@ document.addEventListener("fullscreenchange", () => {
   }
 });
 
-async function init() {
-  platformLabelEl.textContent = `${XboxBridge.getPlatformLabel()} · Catalogo Italia Gratis (30s · ∞)`;
+function init() {
+  platformLabelEl.textContent = `${XboxBridge.getPlatformLabel()} · 1.000+ Hit Italiane (Audio 30s)`;
+  // Hide fullscreen toggle when already running inside native Google TV fullscreen APK
+  if (XboxBridge.isAndroidTvHost() && fullscreenBtn) {
+    fullscreenBtn.classList.add("hidden");
+  }
   controller.start();
-
-  if (spotify.captureClientIdFromUrl()) {
-    uiState.sourceMode = "spotify-catalog";
-    showToast("Client ID Spotify salvato! Ora premi Connetti Spotify.");
-  }
-
-  try {
-    const loggedInNow = await spotify.handleAuthCallbackIfPresent();
-    if (loggedInNow) {
-      uiState.sourceMode = "spotify-catalog";
-      showToast("Spotify collegato! Seleziona la tua Xbox o lo speaker.");
-      await refreshSpotifyDevices();
-    } else if (spotify.isConnected()) {
-      await refreshSpotifyDevices();
-    }
-  } catch (err) {
-    showToast(err.message, true);
-  }
-
   render();
 }
 

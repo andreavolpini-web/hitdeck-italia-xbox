@@ -187,7 +187,7 @@ export const PACK_OPTIONS = [
   {
     id: "infinite-italia",
     label: "Infinito Italia (1.000+ brani)",
-    desc: "Pesca in continuo da 120+ artisti italiani dal 1958 al 2026 via Spotify",
+    desc: "Pesca in continuo da 150 artisti italiani dal 1958 al 2026",
     eras: ["60s70s", "80s90s", "2000s", "2010s", "2020s"]
   },
   {
