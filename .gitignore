@@ -1,0 +1,6 @@
+android-tv/build/
+android-tv/assets/www/
+android-tv/*.keystore
+android-tv/*.jks
+*.apk
+*.idsig

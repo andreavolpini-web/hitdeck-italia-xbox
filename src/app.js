@@ -493,6 +493,9 @@ async function handleControlAction(action) {
     if (action === "LEFT" || action === "UP") moveSetupFocus(-1);
     else if (action === "RIGHT" || action === "DOWN") moveSetupFocus(1);
     else if (action === "CONFIRM") activateSetupFocus();
+    else if (action === "BACK" && window.HitDeckAndroidTV && window.HitDeckAndroidTV.exitApp) {
+      window.HitDeckAndroidTV.exitApp();
+    }
     return;
   }
 
@@ -575,9 +578,14 @@ async function handleControlAction(action) {
   }
 }
 
-// Expose bridge hook so native Google TV Android WebView can forward TV remote keys directly
+// Expose bridge hooks so native Google TV Android WebView can forward TV remote keys and pause audio on Home
 window.__hitdeckDispatchAction = (action) => {
   handleControlAction(action);
+};
+window.__hitdeckPauseAll = () => {
+  freeAudio.pause();
+  sound.stopDemoLoop();
+  uiState.isPlayingAudio = false;
 };
 
 const controller = new XboxControllerManager(
