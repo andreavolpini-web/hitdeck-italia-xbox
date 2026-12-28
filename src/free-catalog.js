@@ -1,9 +1,15 @@
 // Free, Zero-Login Random Italian Music Catalog Engine (1,000+ real songs, 30s original studio audio previews)
-// Uses Apple iTunes Search API (country=IT) with automatic fetch + JSONP fallback (works reliably in Xbox Edge & all browsers).
-// Includes anti-remaster original year verification (built-in verified index + MusicBrainz first-release-date).
+// Uses Apple iTunes Search API (country=IT) with automatic fetch + JSONP fallback.
+// Guarantees MAXIMUM VARIETY:
+// - Strictly 1 song per artist per round-robin cycle (150+ distinct Italian artists + global IT word discovery)
+// - Tracks primary & collaborating artists (so "Mahmood" and "Mahmood & Blanco" won't repeat back-to-back)
+// - Era-balanced interleaving across decades ('60s/'70s, '80s/'90s, 2000s, 2010s, 2020s)
+// - Parallel wave fetching for fast match startup
+// - Automatic anti-remaster original year verification (verified index + MusicBrainz first-release-date)
 
 import {
-  getArtistPoolForPack,
+  ITALIAN_ARTIST_SEEDS,
+  PACK_OPTIONS,
   lookupVerifiedYear,
   normalizeSongKey
 } from "./deck.js";
@@ -40,15 +46,45 @@ function shuffleInPlace(arr) {
   return arr;
 }
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
 function extractYear(dateStr) {
   if (!dateStr) return null;
   const m = String(dateStr).match(/^(\d{4})/);
   const y = m ? Number(m[1]) : null;
   return y && y >= 1945 && y <= 2030 ? y : null;
+}
+
+// Extract normalized artist tokens (handles "Mahmood & Blanco", "Club Dogo ft. Giuliano Palma", etc.)
+export function extractArtistKeys(artistStr) {
+  if (!artistStr) return [];
+  return String(artistStr)
+    .split(/\s*(?:,|&|feat\.?|ft\.?|featuring|with|con|x|\/)\s*/i)
+    .map((part) => part.toLowerCase().replace(/[^a-z0-9àèéìòù]/g, ""))
+    .filter((token) => token.length >= 2);
+}
+
+// Build an era-interleaved shuffled list of artists so every batch spans all selected decades evenly
+function buildBalancedArtistQueue(packId) {
+  const pack = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
+  const buckets = pack.eras
+    .map((era) => ({
+      era,
+      artists: shuffleInPlace([...(ITALIAN_ARTIST_SEEDS[era] || [])])
+    }))
+    .filter((b) => b.artists.length > 0);
+
+  shuffleInPlace(buckets);
+  const interleaved = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const bucket of buckets) {
+      if (bucket.artists.length > 0) {
+        interleaved.push({ name: bucket.artists.pop(), era: bucket.era });
+        added = true;
+      }
+    }
+  }
+  return interleaved;
 }
 
 function loadYearCache() {
@@ -71,7 +107,6 @@ function saveYearCache(cache) {
   }
 }
 
-// JSONP fallback so iTunes Search works even in strict CORS environments
 function fetchItunesJsonp(paramsObj) {
   return new Promise((resolve, reject) => {
     const cbName = `__hitdeck_it_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
@@ -137,16 +172,43 @@ export class FreeItalianCatalogDeck {
   constructor(packId = "infinite-italia") {
     this.packId = packId;
     this.yearBounds = PACK_YEAR_BOUNDS[packId] || [1955, 2026];
-    this.artistPool = shuffleInPlace(getArtistPoolForPack(packId));
+    this.artistPool = buildBalancedArtistQueue(packId);
     this.artistCursor = 0;
-    this.wordCursor = 0;
     this.wordPool = shuffleInPlace([...ITALIAN_FREE_WORDS]);
+    this.wordCursor = 0;
+    this.queryCounter = 0;
     this.buffer = [];
-    this.seenKeys = new Set();
+    this.seenSongKeys = new Set();
+    // Tracks artists already selected in this cycle so no singer repeats during a match
+    this.usedArtistKeys = new Set();
+    // Sliding cooldown of last 40 artists even if a marathon session wraps around all 150+ artists
+    this.recentArtistQueue = [];
     this.discoveredTotal = 0;
     this.isFetching = false;
     this.yearCache = loadYearCache();
     this.lastMbCall = 0;
+  }
+
+  isArtistOnCooldown(artistStr) {
+    const keys = extractArtistKeys(artistStr);
+    if (keys.length === 0) return false;
+    return keys.some((k) => this.usedArtistKeys.has(k));
+  }
+
+  markArtistUsed(artistStr) {
+    const keys = extractArtistKeys(artistStr);
+    for (const k of keys) {
+      this.usedArtistKeys.add(k);
+      this.recentArtistQueue.push(k);
+    }
+    // Only recycle artist keys after we've played through almost the whole artist roster
+    const maxUniqueWindow = Math.max(40, Math.floor(this.artistPool.length * 0.85));
+    while (this.recentArtistQueue.length > maxUniqueWindow) {
+      const oldest = this.recentArtistQueue.shift();
+      if (!this.recentArtistQueue.includes(oldest)) {
+        this.usedArtistKeys.delete(oldest);
+      }
+    }
   }
 
   isCleanPreviewTrack(item) {
@@ -217,21 +279,41 @@ export class FreeItalianCatalogDeck {
     }
   }
 
-  nextQuerySpec(step) {
-    // 75% iconic Italian artists (ensures authentic Italian music across all eras)
-    // 25% global Italian word discovery on IT store for unexpected surprises
-    if (step % 4 !== 3 && this.artistPool.length > 0) {
-      if (this.artistCursor >= this.artistPool.length) {
-        this.artistCursor = 0;
-        shuffleInPlace(this.artistPool);
+  nextQuerySpec() {
+    const idx = this.queryCounter++;
+
+    // 80% era-balanced unique Italian artists (strictly 1 song per artist!)
+    // 20% random Italian keyword discovery on IT store for unexpected artists outside the seed pool
+    if (idx % 5 !== 4 && this.artistPool.length > 0) {
+      let attempts = 0;
+      let artistEntry = null;
+      while (attempts < this.artistPool.length) {
+        if (this.artistCursor >= this.artistPool.length) {
+          this.artistCursor = 0;
+          this.artistPool = buildBalancedArtistQueue(this.packId);
+        }
+        const cand = this.artistPool[this.artistCursor++];
+        if (!this.isArtistOnCooldown(cand.name)) {
+          artistEntry = cand;
+          break;
+        }
+        attempts++;
       }
-      const artistEntry = this.artistPool[this.artistCursor++];
+
+      if (!artistEntry) {
+        // After 150+ unique artists played in a giant marathon, clear old cooldown and keep going
+        this.usedArtistKeys.clear();
+        this.recentArtistQueue = [];
+        this.artistPool = buildBalancedArtistQueue(this.packId);
+        this.artistCursor = 0;
+        artistEntry = this.artistPool[this.artistCursor++];
+      }
+
       return {
         term: artistEntry.name,
         attribute: "artistTerm",
         expectedArtist: artistEntry.name.toLowerCase(),
-        maxTake: 4,
-        label: `Catalogo Italia Gratis · ${artistEntry.era}`
+        label: `Catalogo Italia · ${artistEntry.era}`
       };
     }
 
@@ -244,86 +326,99 @@ export class FreeItalianCatalogDeck {
       term: `${word} italia`,
       attribute: null,
       expectedArtist: null,
-      maxTake: 3,
-      label: "Scoperta Casuale Italia (Gratis)"
+      label: "Scoperta Casuale Italia"
     };
   }
 
-  async ensureBuffer(minSongs = 16) {
+  async fetchSingleSongForSpec(spec) {
+    const [minYear, maxYear] = this.yearBounds;
+    const data = await searchItunes(spec.term, {
+      limit: 25,
+      attribute: spec.attribute
+    });
+    const results = shuffleInPlace([...(data?.results || [])]);
+
+    for (const item of results) {
+      if (!this.isCleanPreviewTrack(item)) continue;
+
+      if (spec.expectedArtist) {
+        const foundArtist = (item.artistName || "").toLowerCase();
+        const token = spec.expectedArtist.split(" ")[0];
+        if (!foundArtist.includes(token)) continue;
+      }
+
+      const cleanTitle = (item.trackName || "")
+        .replace(/\s*[-–(]\s*\d{4}\s*Remaster.*$/i, "")
+        .replace(/\s*\(Remastered.*?\)/gi, "")
+        .trim();
+      const artist = item.artistName || "Artista Italiano";
+
+      if (this.isArtistOnCooldown(artist)) continue;
+
+      const songKey = normalizeSongKey(cleanTitle, artist);
+      if (this.seenSongKeys.has(songKey)) continue;
+
+      const verifiedYear = lookupVerifiedYear(cleanTitle, artist);
+      const rawYear = extractYear(item.releaseDate);
+      const year = verifiedYear || rawYear || 2000;
+      const needsYearCheck =
+        !verifiedYear &&
+        (COMPILATION_ALBUM_PATTERN.test(item.collectionName || "") ||
+          /remaster/i.test(item.trackName || ""));
+
+      if (!needsYearCheck && (year < minYear || year > maxYear)) {
+        continue;
+      }
+
+      return {
+        songKey,
+        song: {
+          id: `itn-${item.trackId}`,
+          previewUrl: item.previewUrl,
+          title: cleanTitle,
+          artist,
+          year,
+          album: item.collectionName || "",
+          coverUrl: (item.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
+          needsYearCheck,
+          rawReleaseDate: item.releaseDate || "",
+          hint: spec.label
+        }
+      };
+    }
+
+    return null;
+  }
+
+  async ensureBuffer(minSongs = 14) {
     if (this.isFetching) return;
     if (this.buffer.length >= minSongs) return;
     this.isFetching = true;
 
-    const [minYear, maxYear] = this.yearBounds;
-
     try {
-      let step = 0;
-      while (this.buffer.length < minSongs && step < 8) {
-        const spec = this.nextQuerySpec(step);
+      // Run up to 3 fast parallel waves of 6 distinct artists each -> 12-18 completely different singers!
+      let wave = 0;
+      while (this.buffer.length < minSongs && wave < 4) {
+        const needed = Math.min(6, Math.max(4, minSongs - this.buffer.length + 2));
+        const specs = Array.from({ length: needed }, () => this.nextQuerySpec());
 
-        try {
-          const data = await searchItunes(spec.term, {
-            limit: 25,
-            attribute: spec.attribute
-          });
-          const results = data?.results || [];
-          const candidates = [];
+        const settled = await Promise.allSettled(
+          specs.map((spec) => this.fetchSingleSongForSpec(spec))
+        );
 
-          for (const item of results) {
-            if (!this.isCleanPreviewTrack(item)) continue;
+        for (const res of settled) {
+          if (res.status !== "fulfilled" || !res.value) continue;
+          const { songKey, song } = res.value;
+          if (this.seenSongKeys.has(songKey)) continue;
+          if (this.isArtistOnCooldown(song.artist)) continue;
 
-            // Keep artist queries tightly matched to the Italian artist so foreign homonyms don't sneak in
-            if (spec.expectedArtist) {
-              const foundArtist = (item.artistName || "").toLowerCase();
-              const token = spec.expectedArtist.split(" ")[0];
-              if (!foundArtist.includes(token)) continue;
-            }
-
-            const cleanTitle = (item.trackName || "")
-              .replace(/\s*[-–(]\s*\d{4}\s*Remaster.*$/i, "")
-              .replace(/\s*\(Remastered.*?\)/gi, "")
-              .trim();
-            const artist = item.artistName || "Artista Italiano";
-            const key = normalizeSongKey(cleanTitle, artist);
-            if (this.seenKeys.has(key)) continue;
-
-            const verifiedYear = lookupVerifiedYear(cleanTitle, artist);
-            const rawYear = extractYear(item.releaseDate);
-            const year = verifiedYear || rawYear || 2000;
-            const needsYearCheck =
-              !verifiedYear &&
-              (COMPILATION_ALBUM_PATTERN.test(item.collectionName || "") ||
-                /remaster/i.test(item.trackName || ""));
-
-            // Respect selected era filter (allow compilation tracks through so MusicBrainz can fix their year later)
-            if (!needsYearCheck && (year < minYear || year > maxYear)) {
-              continue;
-            }
-
-            this.seenKeys.add(key);
-            candidates.push({
-              id: `itn-${item.trackId}`,
-              previewUrl: item.previewUrl,
-              title: cleanTitle,
-              artist,
-              year,
-              album: item.collectionName || "",
-              coverUrl: (item.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
-              needsYearCheck,
-              rawReleaseDate: item.releaseDate || "",
-              hint: spec.label
-            });
-          }
-
-          shuffleInPlace(candidates);
-          const picked = candidates.slice(0, spec.maxTake);
-          this.buffer.push(...picked);
-          this.discoveredTotal += picked.length;
-        } catch {
-          // Continue with next artist/word if one query hiccups
+          this.seenSongKeys.add(songKey);
+          this.markArtistUsed(song.artist);
+          this.buffer.push(song);
+          this.discoveredTotal += 1;
         }
 
-        step++;
+        wave++;
       }
 
       shuffleInPlace(this.buffer);
@@ -333,12 +428,12 @@ export class FreeItalianCatalogDeck {
   }
 
   async drawNext() {
-    if (this.buffer.length < 6) {
-      await this.ensureBuffer(16);
+    if (this.buffer.length < 5) {
+      await this.ensureBuffer(14);
     }
     const song = this.buffer.shift();
     if (!song) {
-      throw new Error("Impossibile raggiungere il catalogo musicale gratuito. Controlla la connessione internet.");
+      throw new Error("Impossibile raggiungere il catalogo musicale. Controlla la connessione internet.");
     }
 
     if (song.needsYearCheck) {
@@ -353,21 +448,21 @@ export class FreeItalianCatalogDeck {
       song.needsYearCheck = false;
     }
 
-    // Background refill so the next turn is always instantaneous
-    if (this.buffer.length < 10) {
-      this.ensureBuffer(16).catch(() => {});
+    // Background refill with new unique artists so next turn is instantaneous
+    if (this.buffer.length < 8) {
+      this.ensureBuffer(14).catch(() => {});
     }
 
     return song;
   }
 }
 
-// Reusable HTML5 Audio player for real 30-second previews (works natively in PC & Xbox Edge!)
+// Reusable HTML5 Audio player for real 30-second previews (works natively on Google TV, Xbox Edge & browsers!)
 export class FreePreviewAudioPlayer {
   constructor(onStateChange) {
     this.audio = new Audio();
     this.audio.preload = "auto";
-    this.audio.loop = true; // Loops 30s preview seamlessly until player locks their guess
+    this.audio.loop = true;
     this.onStateChange = onStateChange;
     this.muted = false;
     this.currentUrl = "";
