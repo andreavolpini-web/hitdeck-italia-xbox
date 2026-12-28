@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HitDeck Italia · Xbox Vinyl Music Party</title>
+  <meta
+    name="description"
+    content="Party game musicale da salotto per Xbox e PC ispirato a Hitster: pesca brani italiani casuali dal catalogo Spotify e colleziona vinili nella tua timeline cronologica."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-disc" aria-hidden="true">
+          <div class="brand-label"></div>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>HITDECK ITALIA</h1>
+            <span class="xbox-tag">XBOX</span>
+          </div>
+          <div class="brand-sub" id="platformLabel">Xbox Vinyl Party · Catalogo Spotify Casuale</div>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <div class="status-chip" id="gamepadStatus">
+          <span class="dot"></span>
+          <span>Pad Xbox / Tastiera</span>
+        </div>
+        <div class="status-chip" id="spotifyStatus">
+          <span class="dot"></span>
+          <span>Spotify: Modalità Demo</span>
+        </div>
+        <button class="btn btn-pill" id="fullscreenBtn" type="button">⛶ Schermo intero</button>
+        <button class="btn btn-pill" id="soundToggleBtn" type="button">♪ Audio ON</button>
+      </div>
+    </header>
+
+    <main class="main-stage" id="stage"></main>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="xbox-footer">
+    <div class="xbox-footer-inner">
+      <div class="prompts" id="xboxPrompts"></div>
+      <div class="brand-sub" id="deckCounter">Catalogo Italia pronto</div>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
