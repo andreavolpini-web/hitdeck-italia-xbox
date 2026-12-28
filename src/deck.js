@@ -135,7 +135,45 @@ export const ITALIAN_VERIFIED_HITS = [
   { id: "it-2024-i-pme-tu-pte", title: "I p' me, tu p' te", artist: "Geolier", year: 2024, era: "2020s", hint: "Rap napoletano a Sanremo" },
   { id: "it-2024-sesso-e-samba", title: "Sesso e Samba", artist: "Tony Effe & Gaia", year: 2024, era: "2020s", hint: "Tormentone estate 2024" },
   { id: "it-2025-balorda-nostalgia", title: "Balorda nostalgia", artist: "Olly", year: 2025, era: "2020s", hint: "Vincitrice Sanremo 2025" },
-  { id: "it-2025-volevo-essere-un-duro", title: "Volevo essere un duro", artist: "Lucio Corsi", year: 2025, era: "2020s", hint: "Rivelazione Sanremo 2025" }
+  { id: "it-2025-volevo-essere-un-duro", title: "Volevo essere un duro", artist: "Lucio Corsi", year: 2025, era: "2020s", hint: "Rivelazione Sanremo 2025" },
+
+  // --- Extra verified classics frequently reissued on digital compilations ---
+  { id: "it-1964-guerra-di-piero", title: "La guerra di Piero", artist: "Fabrizio De André", year: 1964, era: "60s70s", hint: "Classico cantautorale" },
+  { id: "it-1967-bocca-di-rosa", title: "Bocca di Rosa", artist: "Fabrizio De André", year: 1967, era: "60s70s", hint: "Volume 1" },
+  { id: "it-1969-dieci-ragazze", title: "Dieci ragazze", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Dieci ragazze per me" },
+  { id: "it-1969-un-avventura", title: "Un'avventura", artist: "Lucio Battisti", year: 1969, era: "60s70s", hint: "Sanremo 1969" },
+  { id: "it-1970-emozioni", title: "Emozioni", artist: "Lucio Battisti", year: 1970, era: "60s70s", hint: "Seguire con gli occhi un airone" },
+  { id: "it-1970-il-pescatore", title: "Il pescatore", artist: "Fabrizio De André", year: 1970, era: "60s70s", hint: "All'ombra dell'ultimo sole" },
+  { id: "it-1972-giardini-di-marzo", title: "I giardini di marzo", artist: "Lucio Battisti", year: 1972, era: "60s70s", hint: "Umanamente uomo: il sogno" },
+  { id: "it-1972-piazza-grande", title: "Piazza Grande", artist: "Lucio Dalla", year: 1972, era: "60s70s", hint: "Sanremo · Bologna" },
+  { id: "it-1973-alice", title: "Alice", artist: "Francesco De Gregori", year: 1973, era: "60s70s", hint: "Alice guarda i gatti" },
+  { id: "it-1976-berta-filava", title: "Berta filava", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Mio fratello è figlio unico" },
+  { id: "it-1976-mio-fratello", title: "Mio fratello è figlio unico", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Classico di Rino Gaetano" },
+  { id: "it-1976-sfiorivano-le-viole", title: "Sfiorivano le viole", artist: "Rino Gaetano", year: 1976, era: "60s70s", hint: "Ballata poetica" },
+  { id: "it-1978-a-mano-a-mano-cocciante", title: "A mano a mano", artist: "Riccardo Cocciante", year: 1978, era: "60s70s", hint: "Originale di Cocciante" },
+  { id: "it-1978-nuntereggae-piu", title: "Nuntereggae più", artist: "Rino Gaetano", year: 1978, era: "60s70s", hint: "Satira reggae italiana" },
+  { id: "it-1978-generale", title: "Generale", artist: "Francesco De Gregori", year: 1978, era: "60s70s", hint: "De Gregori 1978" },
+  { id: "it-1979-je-so-pazzo", title: "Je so' pazzo", artist: "Pino Daniele", year: 1979, era: "60s70s", hint: "Pino Daniele 1979" },
+  { id: "it-1980-futura", title: "Futura", artist: "Lucio Dalla", year: 1980, era: "80s90s", hint: "Dalla · Berlino" },
+  { id: "it-1980-quanno-chiove", title: "Quanno chiove", artist: "Pino Daniele", year: 1980, era: "80s90s", hint: "Nero a metà" },
+  { id: "it-1981-a-mano-a-mano-gaetano", title: "A mano a mano", artist: "Rino Gaetano", year: 1981, era: "80s90s", hint: "Celebre interpretazione di Rino Gaetano" },
+  { id: "it-1981-siamo-solo-noi", title: "Siamo solo noi", artist: "Vasco Rossi", year: 1981, era: "80s90s", hint: "Inno generazionale" },
+  { id: "it-1983-bollicine", title: "Bollicine", artist: "Vasco Rossi", year: 1983, era: "80s90s", hint: "Coca Cola" },
+  { id: "it-1984-creuza-de-ma", title: "Creuza de mä", artist: "Fabrizio De André", year: 1984, era: "80s90s", hint: "Capolavoro in genovese" },
+  { id: "it-1985-siamo-donne", title: "Siamo donne", artist: "Sabrina Salerno & Jo Squillo", year: 1991, era: "80s90s", hint: "Sanremo 1991" },
+  { id: "it-1987-bello-e-impossibile", title: "Bello e impossibile", artist: "Gianna Nannini", year: 1986, era: "80s90s", hint: "Profumo" },
+  { id: "it-1990-attenti-al-lupo", title: "Attenti al lupo", artist: "Lucio Dalla", year: 1990, era: "80s90s", hint: "Cambio · Scritta da Ron" },
+  { id: "it-1990-el-diablo", title: "El Diablo", artist: "Litfiba", year: 1990, era: "80s90s", hint: "Rock italiano anni '90" },
+  { id: "it-1991-quando", title: "Quando", artist: "Pino Daniele", year: 1991, era: "80s90s", hint: "Pensavo fosse amore..." },
+  { id: "it-1993-vivere", title: "Vivere", artist: "Vasco Rossi", year: 1993, era: "80s90s", hint: "Gli spari sopra" },
+  { id: "it-1995-come-mai", title: "Come mai", artist: "883", year: 1993, era: "80s90s", hint: "Nord Sud Ovest Est" },
+  { id: "it-1997-fuori-dal-tempo", title: "Fuori dal tempo", artist: "Bluvertigo", year: 1997, era: "80s90s", hint: "Metallo non metallo" },
+  { id: "it-1997-altre-forme-di-vita", title: "Altre forme di vita", artist: "Bluvertigo", year: 1997, era: "80s90s", hint: "Metallo non metallo" },
+  { id: "it-1997-regina-di-cuori", title: "Regina di cuori", artist: "Litfiba", year: 1997, era: "80s90s", hint: "Mondi sommersi" },
+  { id: "it-1998-rewind", title: "Rewind", artist: "Vasco Rossi", year: 1998, era: "80s90s", hint: "Canzoni per me" },
+  { id: "it-1999-il-mio-corpo-che-cambia", title: "Il mio corpo che cambia", artist: "Litfiba", year: 1999, era: "80s90s", hint: "Infinito" },
+  { id: "it-2000-tutti-i-miei-sbagli", title: "Tutti i miei sbagli", artist: "Subsonica", year: 2000, era: "2000s", hint: "Sanremo 2000" },
+  { id: "it-2002-nuova-ossessione", title: "Nuova ossessione", artist: "Subsonica", year: 2002, era: "2000s", hint: "Amorematico" }
 ];
 
 // 120+ Italian artists across every era to fuel the Spotify Infinite Italian Engine (1,000+ unique tracks!).
@@ -226,6 +264,47 @@ const VERIFIED_YEAR_MAP = new Map(
 
 export function lookupVerifiedYear(title, artist) {
   return VERIFIED_YEAR_MAP.get(normalizeSongKey(title, artist)) || null;
+}
+
+// Historical career bounds [minYear, maxYear] for classic/disbanded/deceased Italian artists
+// Prevents posthumous compilations or digital reissues (e.g. Rino Gaetano 2009) from ever passing as real release years.
+export const ARTIST_CAREER_BOUNDS = {
+  luigitenco: [1959, 1967],
+  rinogaetano: [1973, 1981],
+  luciobattisti: [1966, 1994],
+  domenicomodugno: [1954, 1994],
+  miamartini: [1971, 1995],
+  fabriziodeandre: [1961, 1999],
+  fabriziodeandré: [1961, 1999],
+  luciodalla: [1964, 2012],
+  jimmyfontana: [1961, 2013],
+  mango: [1976, 2014],
+  pinodaniele: [1977, 2015],
+  raffaellacarrà: [1970, 2018],
+  raffaellacarra: [1970, 2018],
+  francobattiato: [1971, 2019],
+  totocutugno: [1976, 2013],
+  "883": [1992, 2003],
+  lùnapop: [1999, 2001],
+  lunapop: [1999, 2001],
+  bluvertigo: [1995, 2008],
+  thegiornalisti: [2011, 2019],
+  equipe84: [1964, 1979],
+  caterinacaselli: [1966, 1975],
+  eiffel65: [1998, 2006],
+  articolo31: [1993, 2024],
+  clubdogo: [2003, 2024],
+  albanoerominapower: [1975, 2020],
+  matiabazar: [1975, 2015],
+  pooh: [1966, 2016]
+};
+
+export function getArtistCareerBounds(artistStr) {
+  const primary = (artistStr || "")
+    .split(/\s*(?:,|&|feat\.?|ft\.?)\s*/i)[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9àèéìòù]/g, "");
+  return ARTIST_CAREER_BOUNDS[primary] || null;
 }
 
 export function getDemoSongsByPack(packId) {

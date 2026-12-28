@@ -20,9 +20,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -201,6 +207,48 @@ public class MainActivity extends Activity {
                     finish();
                 }
             });
+        }
+
+        // Native HTTPS MusicBrainz query with compliant User-Agent header (avoids browser 403/CORS limits)
+        @JavascriptInterface
+        public String fetchMusicBrainzJson(String title, String artist) {
+            HttpURLConnection conn = null;
+            try {
+                String cleanT = title == null ? "" : title.replace("\"", "").trim();
+                String cleanA = artist == null ? "" : artist.replace("\"", "").trim();
+                String lucene = "recording:\"" + cleanT + "\" AND artist:\"" + cleanA + "\"";
+                String encoded = URLEncoder.encode(lucene, "UTF-8");
+                URL url = new URL("https://musicbrainz.org/ws/2/recording/?query=" + encoded + "&fmt=json&limit=8");
+
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(4500);
+                conn.setReadTimeout(4500);
+                conn.setRequestProperty(
+                    "User-Agent",
+                    "HitDeckItalia/1.0.3 (https://github.com/andreavolpini-web/hitdeck-italia-xbox)"
+                );
+                conn.setRequestProperty("Accept", "application/json");
+
+                if (conn.getResponseCode() != 200) {
+                    return "";
+                }
+
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)
+                )) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                }
+                return sb.toString();
+            } catch (Exception e) {
+                return "";
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
         }
     }
 
