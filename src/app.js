@@ -1,8 +1,7 @@
 // Application controller uniting HitDeckGame, FreeItalianCatalogDeck (1,000+ Italian songs, 30s real audio),
-// Xbox/Google TV Remote navigation, SoundEngine, Hi-Fi Vinyl visuals, live equalizer, and confetti FX.
+// Google TV Remote / Xbox Controller navigation, and strict 100vh single-screen zero-scroll TV layout.
 
 import {
-  ITALIAN_VERIFIED_HITS,
   PACK_OPTIONS,
   getTotalSeededArtistCount
 } from "./deck.js";
@@ -18,17 +17,16 @@ import {
 import { XboxBridge } from "./xbox-bridge.js";
 
 const stageEl = document.getElementById("stage");
+const headerScoreboardEl = document.getElementById("headerScoreboard");
 const toastEl = document.getElementById("toast");
-const gamepadStatusEl = document.getElementById("gamepadStatus");
 const promptsEl = document.getElementById("xboxPrompts");
 const deckCounterEl = document.getElementById("deckCounter");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
 const fullscreenBtn = document.getElementById("fullscreenBtn");
-const platformLabelEl = document.getElementById("platformLabel");
 const fxCanvas = document.getElementById("fxCanvas");
 const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
 
-const PLAYER_BADGES = ["LP", "45", "FM", "HI", "DJ", "TV"];
+const PLAYER_BADGES = ["G1", "G2", "G3", "G4", "G5", "G6"];
 const PACK_SWATCHES = {
   "infinite-italia": ["#d97706", "#16a34a", "#dc2626"],
   "italia-classici": ["#b45309", "#dc2626", "#f59e0b"],
@@ -54,10 +52,10 @@ const uiState = {
   isPlayingAudio: false,
   isBusy: false,
   freeDeck: null,
-  setupFocusIndex: -1 // starts focused on GIOCA SUBITO button
+  setupFocusIndex: -1
 };
 
-// --- Confetti Particle FX & Live Equalizer Loops ---
+// --- Confetti & Equalizer Loops ---
 let confettiParticles = [];
 let eqPhase = 0;
 
@@ -69,19 +67,19 @@ function resizeFxCanvas() {
 window.addEventListener("resize", resizeFxCanvas);
 resizeFxCanvas();
 
-function spawnConfetti(count = 80, palette = ["#16a34a", "#f59e0b", "#ef4444", "#38bdf8", "#fde047"]) {
+function spawnConfetti(count = 75, palette = ["#16a34a", "#f59e0b", "#ef4444", "#38bdf8", "#fde047"]) {
   if (!fxCanvas) return;
   const cx = fxCanvas.width / 2;
   const cy = fxCanvas.height * 0.36;
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 3 + Math.random() * 10;
+    const speed = 3 + Math.random() * 9;
     confettiParticles.push({
       x: cx + (Math.random() - 0.5) * 140,
       y: cy + (Math.random() - 0.5) * 40,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - 4,
-      size: 6 + Math.random() * 6,
+      size: 6 + Math.random() * 5,
       color: palette[i % palette.length],
       rot: Math.random() * Math.PI,
       vrot: (Math.random() - 0.5) * 0.28,
@@ -122,8 +120,8 @@ function tickVisualLoops() {
     const h = eqCanvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const bars = 26;
-    const gap = 4;
+    const bars = 22;
+    const gap = 3.5;
     const barW = (w - gap * (bars - 1)) / bars;
     eqPhase += uiState.isPlayingAudio ? 0.14 : 0.025;
 
@@ -131,7 +129,7 @@ function tickVisualLoops() {
       const wave = uiState.isPlayingAudio
         ? 0.22 + 0.74 * Math.abs(Math.sin(eqPhase + i * 0.42) * Math.cos(eqPhase * 0.55 - i * 0.19))
         : 0.12;
-      const bh = Math.max(5, wave * (h - 6));
+      const bh = Math.max(4, wave * (h - 4));
       const x = i * (barW + gap);
       const y = h - bh;
       const grad = ctx.createLinearGradient(0, h, 0, 0);
@@ -140,7 +138,7 @@ function tickVisualLoops() {
       grad.addColorStop(1, "#ef4444");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, 4);
+      if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, 3);
       else ctx.rect(x, y, barW, bh);
       ctx.fill();
     }
@@ -230,7 +228,7 @@ function showToast(msg, isError = false) {
   toastEl.classList.remove("hidden", "error");
   if (isError) toastEl.classList.add("error");
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => toastEl.classList.add("hidden"), 4000);
+  toastTimeout = setTimeout(() => toastEl.classList.add("hidden"), 3400);
 }
 
 function escapeHtml(str) {
@@ -244,8 +242,8 @@ function escapeHtml(str) {
 // --- Catalog & Audio ---
 async function prepareDeckForNewGame() {
   uiState.freeDeck = new FreeItalianCatalogDeck(uiState.packId);
-  showToast("Pesco i primi brani italiani dal catalogo (audio 30s)...");
-  await uiState.freeDeck.ensureBuffer(16);
+  showToast("Pesco i brani italiani...");
+  await uiState.freeDeck.ensureBuffer(14);
 }
 
 async function drawNextSong() {
@@ -263,7 +261,7 @@ async function playCurrentSong() {
     uiState.isPlayingAudio = true;
   } catch {
     uiState.isPlayingAudio = false;
-    showToast("Premi ▲ / X (o Riproduci) per far partire l'audio.", false);
+    showToast("Premi ▲ (o Riproduci) per avviare l'audio.");
   }
   render();
 }
@@ -310,7 +308,7 @@ async function startMatch() {
     controller.rumble(0.35, 0.25, 130);
     XboxBridge.notifyHost("match_started", { players: game.players.length });
   } catch (err) {
-    showToast(err.message || "Impossibile avviare la partita. Verifica la connessione internet.", true);
+    showToast(err.message || "Verifica la connessione internet.", true);
   } finally {
     uiState.isBusy = false;
     render();
@@ -360,11 +358,11 @@ async function finalizeRevealEffects() {
   if (outcome?.activeCorrect) {
     sound.sfxCorrect();
     controller.rumble(0.6, 0.4, 220);
-    spawnConfetti(85);
+    spawnConfetti(80);
   } else if (outcome?.stolenBy !== null && outcome?.stolenBy !== undefined) {
     sound.sfxSteal();
     controller.rumble(0.8, 0.6, 300);
-    spawnConfetti(70, ["#f59e0b", "#ef4444", "#fde047"]);
+    spawnConfetti(65, ["#f59e0b", "#ef4444", "#fde047"]);
   } else {
     sound.sfxWrong();
     controller.rumble(0.7, 0.2, 260);
@@ -375,7 +373,7 @@ async function finalizeRevealEffects() {
 async function handleSkipSongWithToken() {
   if (game.phase !== PHASES.PLAYING || uiState.isBusy) return;
   if (game.currentPlayer.tokens < 1) {
-    showToast("Non hai abbastanza gettoni per cambiare brano.", true);
+    showToast("Servono almeno 1 gettone per cambiare brano.", true);
     return;
   }
   uiState.isBusy = true;
@@ -398,7 +396,7 @@ async function handleSkipSongWithToken() {
 async function handleBuyFreeCardWithTokens() {
   if (game.phase !== PHASES.PLAYING || uiState.isBusy) return;
   if (game.currentPlayer.tokens < 3) {
-    showToast("Servono 3 gettoni per comprare una carta gratis.", true);
+    showToast("Servono 3 gettoni per comprare un vinile.", true);
     return;
   }
   uiState.isBusy = true;
@@ -408,11 +406,11 @@ async function handleBuyFreeCardWithTokens() {
       sound.sfxCorrect();
       controller.rumble(0.5, 0.5, 220);
       spawnConfetti(60);
-      showToast(`Vinile bonus aggiunto: ${freeSong.year} — ${freeSong.title} (-3 Gettoni)`);
+      showToast(`Vinile bonus: ${freeSong.year} — ${freeSong.title} (-3 Gettoni)`);
       if (game.phase === PHASES.GAME_OVER) {
         await stopCurrentSong();
         sound.sfxWin();
-        spawnConfetti(150);
+        spawnConfetti(140);
       }
     }
   } catch (err) {
@@ -429,7 +427,7 @@ function handleNextTurn() {
   if (phase === PHASES.GAME_OVER) {
     sound.sfxWin();
     controller.rumble(0.8, 0.8, 420);
-    spawnConfetti(160);
+    spawnConfetti(150);
   } else {
     sound.sfxMove();
   }
@@ -441,6 +439,16 @@ function backToSetup() {
   game.phase = PHASES.SETUP;
   uiState.setupFocusIndex = -1;
   render();
+}
+
+// --- Auto-Center Active Timeline Slot on TV ---
+function centerActiveSlot() {
+  requestAnimationFrame(() => {
+    const active = stageEl.querySelector(".slot-marker.selected, .slot-marker.challenger");
+    if (active) {
+      active.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    }
+  });
 }
 
 // --- TV Remote D-Pad Lobby Focus Helper ---
@@ -458,12 +466,7 @@ function applySetupFocus() {
   }
 
   items.forEach((el, idx) => {
-    if (idx === uiState.setupFocusIndex) {
-      el.classList.add("tv-focus");
-      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-    } else {
-      el.classList.remove("tv-focus");
-    }
+    el.classList.toggle("tv-focus", idx === uiState.setupFocusIndex);
   });
 }
 
@@ -478,14 +481,11 @@ function moveSetupFocus(delta) {
 function activateSetupFocus() {
   const items = getSetupFocusables();
   const target = items[uiState.setupFocusIndex];
-  if (target) {
-    target.click();
-  } else {
-    startMatch();
-  }
+  if (target) target.click();
+  else startMatch();
 }
 
-// --- Unified Action Dispatcher (Google TV Remote + Xbox Gamepad + Keyboard) ---
+// --- Unified Action Dispatcher ---
 async function handleControlAction(action) {
   if (uiState.isBusy) return;
 
@@ -578,72 +578,47 @@ async function handleControlAction(action) {
   }
 }
 
-// Expose bridge hooks so native Google TV Android WebView can forward TV remote keys and pause audio on Home
-window.__hitdeckDispatchAction = (action) => {
-  handleControlAction(action);
-};
+window.__hitdeckDispatchAction = (action) => handleControlAction(action);
 window.__hitdeckPauseAll = () => {
   freeAudio.pause();
   sound.stopDemoLoop();
   uiState.isPlayingAudio = false;
 };
 
-const controller = new XboxControllerManager(
-  (action) => handleControlAction(action),
-  ({ connectedCount, primaryName }) => {
-    if (connectedCount > 0) {
-      gamepadStatusEl.classList.add("ok");
-      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Controller (${connectedCount}) connesso</span>`;
-      showToast(`Controller rilevato: ${primaryName.slice(0, 42)}`);
-    } else {
-      gamepadStatusEl.classList.remove("ok");
-      gamepadStatusEl.innerHTML = `<span class="dot"></span><span>Telecomando / Pad / Tastiera</span>`;
-    }
-  }
-);
+const controller = new XboxControllerManager((action) => handleControlAction(action));
 
-function updateHeaderBadges() {
+// --- Inline Header Scoreboard ---
+function renderHeaderScoreboard() {
+  if (game.phase === PHASES.SETUP || game.phase === PHASES.GAME_OVER) {
+    headerScoreboardEl.innerHTML = `<span class="brand-sub">100% Gratis · ${getTotalSeededArtistCount()}+ Artisti Italiani (1958–2026) · Audio 30s</span>`;
+    return;
+  }
+
+  headerScoreboardEl.innerHTML = game.players
+    .map((p, idx) => {
+      const active = idx === game.currentPlayerIndex;
+      const dots = "●".repeat(p.tokens);
+      return `
+        <div class="hud-player ${active ? "active" : ""}" style="${active ? `border-color:${p.color}` : ""}">
+          <span class="hud-dot" style="background:${p.color}"></span>
+          <span>${escapeHtml(p.name)}</span>
+          <span class="hud-cards">${p.timeline.length}/${game.config.targetCards}</span>
+          <span class="hud-tokens" title="Gettoni">${dots || "0"}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function updateFooterCounter() {
   if (uiState.freeDeck) {
-    deckCounterEl.textContent = `Catalogo Italia · ${uiState.freeDeck.discoveredTotal} brani pescati (∞)`;
+    deckCounterEl.textContent = `Brani pescati: ${uiState.freeDeck.discoveredTotal} (∞)`;
   } else {
-    deckCounterEl.textContent = `Catalogo Italia Gratis · ${getTotalSeededArtistCount()}+ artisti · 1.000+ brani (∞)`;
+    deckCounterEl.textContent = `1.000+ Hit Italia (∞)`;
   }
 }
 
-// --- Renderers ---
-function renderScoreboard() {
-  return `
-    <div class="scoreboard">
-      ${game.players
-        .map((p, idx) => {
-          const active = idx === game.currentPlayerIndex;
-          const badge = PLAYER_BADGES[idx % PLAYER_BADGES.length];
-          const coins = Array.from({ length: p.tokens }, () => `<span class="vinyl-coin">●</span>`).join("");
-          const pips = Array.from({ length: game.config.targetCards }, (_, k) =>
-            `<span class="pip" style="${k < p.timeline.length ? `background:${p.color}` : ""}"></span>`
-          ).join("");
-
-          return `
-            <div class="player-pill ${active ? "active" : ""}" style="${active ? `border-color:${p.color}` : ""}">
-              <div class="player-pill-top">
-                <div class="player-id-wrap">
-                  <span class="player-avatar" style="background:${p.color}">${badge}</span>
-                  <span class="player-name">${escapeHtml(p.name)}</span>
-                </div>
-                <div class="coin-row" title="Gettoni">${coins || `<span class="brand-sub">0</span>`}</div>
-              </div>
-              <div class="pip-bar">
-                <div class="pips">${pips}</div>
-                <span class="pip-count">${p.timeline.length}/${game.config.targetCards}</span>
-              </div>
-            </div>
-          `;
-        })
-        .join("")}
-    </div>
-  `;
-}
-
+// --- Shared Horizontal Timeline Renderer ---
 function renderTimeline({ interactive = false, challengeMode = false } = {}) {
   const active = game.currentPlayer;
   const tl = active.timeline;
@@ -666,7 +641,7 @@ function renderTimeline({ interactive = false, challengeMode = false } = {}) {
       parts.push(`
         <button type="button" class="slot-marker challenger" data-slot="${i}">
           <span class="slot-pill-tag">★ RUBA QUI ★</span>
-          <span style="font-size:1.5rem;">⚡</span>
+          <span style="font-size:1.3rem;">⚡</span>
           <span>${escapeHtml(label)}</span>
         </button>
       `);
@@ -680,7 +655,7 @@ function renderTimeline({ interactive = false, challengeMode = false } = {}) {
     } else {
       parts.push(`
         <button type="button" class="slot-marker" data-slot="${i}" ${interactive || challengeMode ? "" : "disabled"}>
-          <span style="font-size:1.15rem; font-weight:900;">+</span>
+          <span style="font-size:1.05rem; font-weight:900;">+</span>
           <span>${escapeHtml(label)}</span>
         </button>
       `);
@@ -698,64 +673,26 @@ function renderTimeline({ interactive = false, challengeMode = false } = {}) {
   `;
 }
 
+// --- Screen Renderers (All engineered to fit 100% inside 960x540 TV!) ---
+
 function renderSetup() {
-  const showcase = [ITALIAN_VERIFIED_HITS[8], ITALIAN_VERIFIED_HITS[29], ITALIAN_VERIFIED_HITS[101]];
-
   stageEl.innerHTML = `
-    <section class="hero-banner">
-      <div class="hero-copy">
-        <div class="hero-kicker">Living Room Music Show · 100% Gratis</div>
-        <h2 class="hero-headline">Ascolta la hit italiana, indovina l'anno e completa la tua collezione di vinili.</h2>
-        <p class="hero-desc">
-          Pesca casualmente da oltre <strong>1.000 brani italiani reali (1958–2026)</strong> con anteprime audio da 30 secondi,
-          correzione automatica dei remaster e sfide <strong>RUBA!</strong> dal divano.
-        </p>
-      </div>
-      <div class="fanned-sleeves" aria-hidden="true">
-        ${showcase
-          .filter(Boolean)
-          .map((s) => {
-            const st = getDecadeSleeve(s.year);
-            return `
-              <div class="mini-fan-card" style="background:${st.bg};">
-                <span style="font-size:0.7rem; font-weight:900; opacity:0.85;">${st.tag}</span>
-                <div>
-                  <div style="font-size:1.55rem; font-weight:900; font-family:monospace; color:${st.accent}; line-height:1;">${s.year}</div>
-                  <div style="font-size:0.75rem; font-weight:700; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.artist)}</div>
-                </div>
-              </div>
-            `;
-          })
-          .join("")}
-      </div>
-    </section>
-
-    <div class="setup-grid">
-      <section class="panel">
-        <h2 class="section-title">1. Giocatori &amp; Collezione</h2>
-
-        <div class="field-group">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
-            <span class="field-label" style="margin:0;">Giocatori sul divano (${uiState.playerNames.length} / 6)</span>
-            <div class="option-pills">
-              <button class="btn btn-primary" data-tv-nav style="padding:6px 12px; font-size:0.8rem;" id="addPlayerBtn" type="button" ${uiState.playerNames.length >= 6 ? "disabled" : ""}>+ Aggiungi</button>
-              <button class="btn" data-tv-nav style="padding:6px 12px; font-size:0.8rem;" id="removePlayerBtn" type="button" ${uiState.playerNames.length <= 1 ? "disabled" : ""}>− Rimuovi</button>
-            </div>
+    <div class="setup-layout">
+      <section class="panel setup-col">
+        <div>
+          <h2 class="section-title">1. Giocatori (${uiState.playerNames.length} / 6)</h2>
+          <div class="stepper-bar">
+            <button class="btn" data-tv-nav id="removePlayerBtn" type="button" ${uiState.playerNames.length <= 1 ? "disabled" : ""}>− Rimuovi</button>
+            <strong style="font-size:0.95rem;">${uiState.playerNames.length} ${uiState.playerNames.length === 1 ? "Giocatore" : "Giocatori"}</strong>
+            <button class="btn btn-primary" data-tv-nav id="addPlayerBtn" type="button" ${uiState.playerNames.length >= 6 ? "disabled" : ""}>+ Aggiungi</button>
           </div>
-
-          <div class="players-list">
+          <div class="player-chips">
             ${uiState.playerNames
               .map(
                 (name, i) => `
-                <div class="player-input-row">
-                  <span class="player-avatar" style="background:${PLAYER_COLORS[i % PLAYER_COLORS.length]}">${PLAYER_BADGES[i % PLAYER_BADGES.length]}</span>
-                  <input
-                    class="text-input player-name-input"
-                    data-player-idx="${i}"
-                    value="${escapeHtml(name)}"
-                    maxlength="18"
-                    placeholder="Giocatore ${i + 1}"
-                  />
+                <div class="player-chip">
+                  <span class="hud-dot" style="background:${PLAYER_COLORS[i % PLAYER_COLORS.length]}"></span>
+                  <input class="player-name-input" data-player-idx="${i}" value="${escapeHtml(name)}" maxlength="14" />
                 </div>
               `
               )
@@ -763,8 +700,8 @@ function renderSetup() {
           </div>
         </div>
 
-        <div class="field-group" style="margin-bottom:0;">
-          <span class="field-label">Fascia Musica Italiana</span>
+        <div>
+          <span class="field-label">2. Fascia Musica Italiana</span>
           <div class="pack-cards">
             ${PACK_OPTIONS.map((p) => {
               const swatches = PACK_SWATCHES[p.id] || ["#d97706", "#16a34a", "#dc2626"];
@@ -773,8 +710,7 @@ function renderSetup() {
                   <div class="pack-swatches">
                     ${swatches.map((c) => `<span style="background:${c}"></span>`).join("")}
                   </div>
-                  <div style="font-weight:800; font-size:0.88rem;">${escapeHtml(p.label)}</div>
-                  <div class="brand-sub" style="margin-top:3px;">${escapeHtml(p.desc)}</div>
+                  <div style="font-weight:800; font-size:0.84rem;">${escapeHtml(p.label)}</div>
                 </button>
               `;
             }).join("")}
@@ -782,41 +718,36 @@ function renderSetup() {
         </div>
       </section>
 
-      <section class="panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
-        <div>
-          <h2 class="section-title">2. Regole della Serata</h2>
+      <section class="panel setup-col">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <h2 class="section-title" style="margin-bottom:2px;">3. Regole &amp; Avvio</h2>
 
-          <div class="field-group">
-            <span class="field-label">Obiettivo vinili per vincere</span>
+          <div>
+            <span class="field-label">Vinili per vincere</span>
             <div class="option-pills">
               ${[5, 8, 10]
                 .map(
                   (n) =>
-                    `<button type="button" data-tv-nav class="pill-btn ${uiState.targetCards === n ? "active" : ""}" data-target-cards="${n}">${n} Vinili ${n === 5 ? "(Veloce)" : n === 10 ? "(Classica)" : ""}</button>`
+                    `<button type="button" data-tv-nav class="pill-btn ${uiState.targetCards === n ? "active" : ""}" data-target-cards="${n}">${n} Vinili</button>`
                 )
                 .join("")}
             </div>
           </div>
 
-          <button type="button" data-tv-nav id="toggleChallengesBtn" class="toggle-row" style="width:100%; cursor:pointer; text-align:left;">
-            <span>Sfida <strong>"RUBA!"</strong> con gettoni tra giocatori</span>
-            <strong style="color:${uiState.enableChallenges ? "#4ade80" : "var(--text-muted)"}">${uiState.enableChallenges ? "ATTIVA" : "OFF"}</strong>
+          <button type="button" data-tv-nav id="toggleChallengesBtn" class="toggle-row">
+            <span>Sfida <strong>"RUBA!"</strong> (1 gettone)</span>
+            <strong style="color:${uiState.enableChallenges ? "#4ade80" : "var(--text-muted)"}">${uiState.enableChallenges ? "ON" : "OFF"}</strong>
           </button>
 
-          <button type="button" data-tv-nav id="toggleBonusBtn" class="toggle-row" style="width:100%; cursor:pointer; text-align:left;">
-            <span>Bonus <strong>+1 Gettone</strong> se indovini Artista &amp; Titolo</span>
-            <strong style="color:${uiState.enableBonusGuess ? "#4ade80" : "var(--text-muted)"}">${uiState.enableBonusGuess ? "ATTIVO" : "OFF"}</strong>
+          <button type="button" data-tv-nav id="toggleBonusBtn" class="toggle-row">
+            <span>Bonus <strong>Artista &amp; Titolo</strong> (+1 gett.)</span>
+            <strong style="color:${uiState.enableBonusGuess ? "#4ade80" : "var(--text-muted)"}">${uiState.enableBonusGuess ? "ON" : "OFF"}</strong>
           </button>
-
-          <div class="info-note" style="margin-top:12px;">
-            <strong>Comandi Telecomando TV / Controller:</strong><br/>
-            <code>◀ ▶</code> sposta la carta · <code>OK / A</code> conferma · <code>▲ / X</code> Play/Pausa audio · <code>▼ / Y</code> cambia brano (1 gett.) o sfida <strong>RUBA!</strong> · <code>Indietro / B</code> menu.
-          </div>
         </div>
 
         <button class="btn btn-primary btn-lg" data-tv-nav style="width:100%;" id="startMatchBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
           <span class="xb a" style="background:#0a4f0a;">OK</span>
-          <span>${uiState.isBusy ? "Pesco i brani italiani..." : "GIOCA SUBITO"}</span>
+          <span>${uiState.isBusy ? "Pesco i brani..." : "GIOCA SUBITO"}</span>
         </button>
       </section>
     </div>
@@ -880,21 +811,19 @@ function renderTurnReady() {
   const p = game.currentPlayer;
   const badge = PLAYER_BADGES[game.currentPlayerIndex % PLAYER_BADGES.length];
   stageEl.innerHTML = `
-    ${renderScoreboard()}
     <section class="panel hero-card" style="background:linear-gradient(145deg,#181715 0%, ${p.color} 150%);">
-      <div class="player-avatar" style="width:66px; height:66px; font-size:1.3rem; margin:0 auto 14px; background:${p.color}; border:2px solid rgba(255,255,255,0.45);">${badge}</div>
-      <div class="hero-kicker">Passa il telecomando / controller</div>
-      <h2 class="hero-headline" style="margin-bottom:8px;">${escapeHtml(p.name)}</h2>
-      <p class="hero-desc" style="margin-bottom:24px;">
-        Hai <strong>${p.timeline.length}/${game.config.targetCards}</strong> vinili nella collezione e
-        <strong>${p.tokens}</strong> gettoni. Pronto a pescare un brano italiano a caso?
+      <div class="player-avatar" style="margin:0 auto 10px; background:${p.color}; border:2px solid rgba(255,255,255,0.45);">${badge}</div>
+      <div class="hero-kicker">Passa il telecomando</div>
+      <h2 class="hero-headline">${escapeHtml(p.name)}</h2>
+      <p class="hero-desc" style="margin-bottom:20px;">
+        <strong>${p.timeline.length}/${game.config.targetCards}</strong> vinili · <strong>${p.tokens}</strong> gettoni
       </p>
       <div class="option-pills" style="justify-content:center;">
         <button class="btn btn-primary btn-lg tv-focus" id="drawSongBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
           <span class="xb a" style="background:#0a4f0a;">OK</span>
-          <span>${uiState.isBusy ? "Pesco dal catalogo..." : "METTI SU IL VINILE"}</span>
+          <span>${uiState.isBusy ? "Carico il brano..." : "METTI SU IL VINILE"}</span>
         </button>
-        <button class="btn" id="backSetupBtn" type="button">Lobby (Indietro)</button>
+        <button class="btn" id="backSetupBtn" type="button">Lobby (↩)</button>
       </div>
     </section>
   `;
@@ -908,57 +837,57 @@ function renderPlaying() {
   const slotText = describeSlot(p.timeline, game.selectedSlot);
 
   stageEl.innerHTML = `
-    ${renderScoreboard()}
-    <section class="turntable-stage">
-      ${renderTurntable(uiState.isPlayingAudio)}
+    <div class="play-layout">
+      <section class="turntable-stage">
+        ${renderTurntable(uiState.isPlayingAudio)}
 
-      <div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
-          <span style="padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:900; background:${p.color}; color:#fff;">Turno di ${escapeHtml(p.name)}</span>
-          <span style="font-size:0.78rem; font-weight:800; color:var(--gold-bright);">${uiState.isPlayingAudio ? "● IN RIPRODUZIONE" : "❚❚ IN PAUSA"}</span>
+        <div class="play-mid">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:900; background:${p.color}; color:#fff;">${escapeHtml(p.name)}</span>
+            <span style="font-size:0.74rem; font-weight:800; color:var(--gold-bright);">${uiState.isPlayingAudio ? "● IN RIPRODUZIONE" : "❚❚ IN PAUSA"}</span>
+          </div>
+
+          <h2 class="play-heading">In che anno è uscita questa hit?</h2>
+
+          <div class="eq-row">
+            <canvas id="eqCanvas" class="eq-canvas" width="180" height="28"></canvas>
+            <span class="slot-readout">${escapeHtml(slotText)}</span>
+          </div>
+
+          <div class="audio-progress-track" aria-hidden="true">
+            <div class="audio-progress-fill" id="audioProgressFill"></div>
+          </div>
         </div>
 
-        <h2 class="hero-headline" style="font-size:1.65rem; margin:0 0 8px;">In che anno è uscita questa hit?</h2>
-        <p class="hero-desc" style="font-size:0.88rem;">
-          Ascolta l'anteprima da 30 secondi in loop — titolo, artista e anno restano nascosti fino al reveal!
-        </p>
-
-        <div class="eq-row">
-          <canvas id="eqCanvas" class="eq-canvas" width="220" height="36"></canvas>
-          <span class="slot-readout">Posizione: ${escapeHtml(slotText)}</span>
+        <div class="play-actions">
+          <button class="btn btn-primary" id="lockPlacementBtn" type="button">
+            <span class="xb a" style="background:#0a4f0a;">OK</span>
+            <span>BLOCCA QUI</span>
+          </button>
+          <div class="play-sub-actions">
+            <button class="btn btn-blue" style="padding:7px 8px; font-size:0.76rem;" id="toggleAudioBtn" type="button">
+              <span>▲ ${uiState.isPlayingAudio ? "Pausa" : "Play"}</span>
+            </button>
+            <button class="btn btn-gold" style="padding:7px 8px; font-size:0.76rem;" id="skipSongBtn" type="button" ${p.tokens < 1 ? "disabled" : ""}>
+              <span>▼ Cambia</span>
+            </button>
+          </div>
+          ${
+            p.tokens >= 3
+              ? `<button class="btn" style="padding:5px 8px; font-size:0.74rem;" id="buyCardBtn" type="button">★ Compra vinile (3●)</button>`
+              : ""
+          }
         </div>
+      </section>
 
-        <div class="audio-progress-track" aria-hidden="true">
-          <div class="audio-progress-fill" id="audioProgressFill"></div>
+      <section class="panel timeline-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
+          <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — usa ◀ ▶ per spostare</span>
+          <span class="brand-sub" style="font-family:monospace;">← Più vecchia · Più recente →</span>
         </div>
-      </div>
-
-      <div class="action-stack">
-        <button class="btn btn-primary" id="lockPlacementBtn" type="button">
-          <span class="xb a" style="background:#0a4f0a;">OK</span>
-          <span>BLOCCA QUI</span>
-        </button>
-        <button class="btn btn-blue" id="toggleAudioBtn" type="button">
-          <span class="xb x" style="background:#1e3a8a;">▲</span>
-          <span>${uiState.isPlayingAudio ? "PAUSA" : "RIPRODUCI"}</span>
-        </button>
-        <button class="btn btn-gold" id="skipSongBtn" type="button" ${p.tokens < 1 ? "disabled" : ""}>
-          <span class="xb y" style="background:#78350f;">▼</span>
-          <span>CAMBIA (1 gett.)</span>
-        </button>
-        <button class="btn" id="buyCardBtn" type="button" ${p.tokens < 3 ? "disabled" : ""}>
-          ★ Compra vinile (3 gett.)
-        </button>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — sposta con ◀ ▶</span>
-        <span class="brand-sub" style="font-family:monospace;">← Più vecchia · Più recente →</span>
-      </div>
-      ${renderTimeline({ interactive: true })}
-    </section>
+        ${renderTimeline({ interactive: true })}
+      </section>
+    </div>
   `;
 
   document.getElementById("lockPlacementBtn")?.addEventListener("click", confirmPlacement);
@@ -973,6 +902,8 @@ function renderPlaying() {
       render();
     });
   });
+
+  centerActiveSlot();
 }
 
 function renderChallenge() {
@@ -982,49 +913,48 @@ function renderChallenge() {
     .filter(({ p, idx }) => idx !== game.currentPlayerIndex && p.tokens >= 1);
 
   stageEl.innerHTML = `
-    ${renderScoreboard()}
-    <section class="challenge-banner">
-      <div class="hero-kicker">⚡ Finestra Sfida · Hitster "RUBA!"</div>
-      <h2 class="hero-headline" style="font-size:1.55rem; margin:6px 0 8px;">
-        ${escapeHtml(active.name)} punta su: ${escapeHtml(describeSlot(active.timeline, game.selectedSlot))}
-      </h2>
-      <p class="hero-desc" style="margin-bottom:16px;">
-        Pensi che abbia sbagliato? Spendi <strong>1 gettone</strong> e scegli un altro intervallo:
-        se ${escapeHtml(active.name)} sbaglia e tu indovini, il vinile va nella TUA collezione!
-      </p>
+    <div class="play-layout">
+      <section class="challenge-banner">
+        <div>
+          <div class="hero-kicker">⚡ Sfida "RUBA!" (1 gettone)</div>
+          <div style="font-size:1.1rem; font-weight:900; margin-top:2px;">
+            ${escapeHtml(active.name)} blocca: ${escapeHtml(describeSlot(active.timeline, game.selectedSlot))}
+          </div>
+        </div>
+        <div class="option-pills" style="flex-wrap:wrap;">
+          ${eligible
+            .map(
+              ({ p, idx }) => `
+              <button
+                type="button"
+                class="pill-btn ${game.challenge?.challengerIndex === idx ? "active" : ""}"
+                style="flex:0 0 auto;"
+                data-challenger="${idx}"
+              >
+                ⚡ ${escapeHtml(p.name)} (${p.tokens}●)
+              </button>
+            `
+            )
+            .join("")}
+          ${game.challenge ? `<button type="button" class="btn" id="cancelChallengeBtn">Annulla (↩)</button>` : ""}
+          <button type="button" class="btn btn-primary" id="revealNowBtn">
+            <span class="xb a" style="background:#0a4f0a;">OK</span>
+            <span>${game.challenge ? "SFIDA E RIVELA" : "RIVELA SUBITO"}</span>
+          </button>
+        </div>
+      </section>
 
-      <div class="option-pills">
-        ${eligible
-          .map(
-            ({ p, idx }) => `
-            <button
-              type="button"
-              class="pill-btn ${game.challenge?.challengerIndex === idx ? "active" : ""}"
-              data-challenger="${idx}"
-            >
-              ⚡ Ruba con ${escapeHtml(p.name)} (${p.tokens} gett.)
-            </button>
-          `
-          )
-          .join("")}
-        ${game.challenge ? `<button type="button" class="btn" id="cancelChallengeBtn">Annulla (Indietro)</button>` : ""}
-        <button type="button" class="btn btn-primary" id="revealNowBtn">
-          <span class="xb a" style="background:#0a4f0a;">OK</span>
-          <span>${game.challenge ? "CONFERMA SFIDA E RIVELA" : "NESSUNA SFIDA · RIVELA"}</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="field-label">
-        ${
-          game.challenge
-            ? `Scegli la posizione di ${escapeHtml(game.players[game.challenge.challengerIndex].name)} con ◀ ▶`
-            : "Premi ▼ / Y per scegliere uno sfidante oppure OK / A per scoprire l'anno"
-        }
-      </div>
-      ${renderTimeline({ challengeMode: true })}
-    </section>
+      <section class="panel timeline-panel">
+        <span class="field-label" style="margin-bottom:2px;">
+          ${
+            game.challenge
+              ? `Posizione di ${escapeHtml(game.players[game.challenge.challengerIndex].name)} — muovi con ◀ ▶`
+              : "Premi ▼ per scegliere chi ruba, oppure OK per scoprire l'anno"
+          }
+        </span>
+        ${renderTimeline({ challengeMode: true })}
+      </section>
+    </div>
   `;
 
   stageEl.querySelectorAll("[data-challenger]").forEach((btn) => {
@@ -1040,7 +970,7 @@ function renderChallenge() {
       if (!game.challenge) return;
       const slot = Number(btn.dataset.slot);
       if (slot === game.selectedSlot) {
-        showToast("Lo sfidante deve scegliere un intervallo diverso!", true);
+        showToast("Scegli uno slot diverso!", true);
         return;
       }
       game.challenge.slotIndex = slot;
@@ -1055,6 +985,7 @@ function renderChallenge() {
   });
 
   document.getElementById("revealNowBtn")?.addEventListener("click", confirmChallengeAndReveal);
+  centerActiveSlot();
 }
 
 function renderReveal() {
@@ -1062,39 +993,44 @@ function renderReveal() {
   const active = game.currentPlayer;
   const thief = o.stolenBy !== null && o.stolenBy !== undefined ? game.players[o.stolenBy] : null;
 
-  let bannerBg = "linear-gradient(135deg,#7f1d1d 0%,#991b1b 100%)";
+  let pillBg = "#b91c1c";
   let headline = "FUORI TEMPO! Carta scartata";
-  let summary = `${active.name} aveva scelto "${o.slotLabel}".`;
+  let summary = `${active.name} aveva puntato su "${o.slotLabel}".`;
   let anim = "shake-wrong";
 
   if (o.activeCorrect) {
-    bannerBg = "linear-gradient(135deg,#0f5132 0%,#16a34a 100%)";
+    pillBg = "#15803d";
     headline = "COLPO PERFETTO! Vinile conquistato";
-    summary = `${active.name} sale a ${active.timeline.length}/${game.config.targetCards} vinili nella collezione.`;
+    summary = `${active.name} sale a ${active.timeline.length}/${game.config.targetCards} vinili!`;
     anim = "flip-reveal";
   } else if (thief) {
-    bannerBg = "linear-gradient(135deg,#92400e 0%,#d97706 100%)";
-    headline = `FURTO RIUSCITO! Rubata da ${thief.name}`;
-    summary = `${active.name} ha sbagliato e ${thief.name} ha indovinato lo slot rubando il vinile!`;
+    pillBg = "#b45309";
+    headline = `RUBATA DA ${thief.name.toUpperCase()}!`;
+    summary = `${active.name} ha sbagliato e ${thief.name} ha centrato l'anno rubando il vinile!`;
     anim = "flip-reveal";
   }
 
   stageEl.innerHTML = `
-    ${renderScoreboard()}
-    <section class="reveal-shell">
-      <div class="reveal-banner" style="background:${bannerBg};">
-        <h2>${escapeHtml(headline)}</h2>
-        <p>${escapeHtml(summary)}</p>
-      </div>
-      <div class="reveal-body">
+    <section class="reveal-card">
+      <div class="reveal-left">
         ${renderVinylSleeve(o.song, { large: true, animateClass: anim })}
-        <div class="option-pills" style="justify-content:center;">
+      </div>
+
+      <div class="reveal-right">
+        <span class="reveal-status-pill" style="background:${pillBg};">${escapeHtml(headline)}</span>
+        <div>
+          <div style="font-size:1.35rem; font-weight:900; line-height:1.2;">${escapeHtml(o.song.title)}</div>
+          <div style="font-size:0.95rem; color:var(--text-muted); margin-top:3px;">${escapeHtml(o.song.artist)} · <strong>${o.song.year}</strong></div>
+        </div>
+        <p class="hero-desc" style="font-size:0.86rem;">${escapeHtml(summary)}</p>
+
+        <div class="option-pills" style="margin-top:4px;">
           ${
             game.config.enableBonusGuess && !game.bonusAwardedThisTurn && active.tokens < game.config.maxTokens
               ? `
                 <button class="btn btn-gold" id="bonusTokenBtn" type="button">
                   <span class="xb y" style="background:#78350f;">▼</span>
-                  <span>Indovinato Artista &amp; Titolo (+1 Gettone)</span>
+                  <span>+1 Gettone Bonus</span>
                 </button>
               `
               : ""
@@ -1112,7 +1048,7 @@ function renderReveal() {
     if (game.awardBonusToken()) {
       sound.sfxCorrect();
       spawnConfetti(35, ["#f59e0b", "#fde047"]);
-      showToast(`+1 Gettone bonus assegnato a ${active.name}!`);
+      showToast(`+1 Gettone bonus a ${active.name}!`);
       render();
     }
   });
@@ -1122,13 +1058,13 @@ function renderReveal() {
 function renderGameOver() {
   const winner = game.players[game.winnerIndex ?? 0];
   stageEl.innerHTML = `
-    <section class="reveal-shell" style="max-width:1040px;">
-      <div class="reveal-banner" style="padding:32px; background:linear-gradient(135deg,#181614 0%,${winner.color} 70%,#d97706 100%);">
+    <section class="gameover-card">
+      <div class="gameover-banner" style="background:linear-gradient(135deg,#181614 0%,${winner.color} 70%,#d97706 100%);">
         <div class="hero-kicker">★ Campione della serata ★</div>
-        <h2 style="font-size:2.2rem; margin-top:8px;">${escapeHtml(winner.name)} ha vinto!</h2>
-        <p>Collezione completata con ${winner.timeline.length} vinili italiani in ordine cronologico perfetto.</p>
+        <h2 style="font-size:1.8rem; margin:4px 0 2px;">${escapeHtml(winner.name)} ha vinto!</h2>
+        <div class="hero-desc">Collezione completata con ${winner.timeline.length} vinili italiani in ordine perfetto.</div>
       </div>
-      <div class="reveal-body">
+      <div class="gameover-body">
         <div class="timeline-wrapper" style="width:100%;">
           <div class="timeline-track" style="justify-content:center;">
             ${winner.timeline.map((c) => renderVinylSleeve(c)).join("")}
@@ -1137,9 +1073,9 @@ function renderGameOver() {
         <div class="option-pills" style="justify-content:center;">
           <button class="btn btn-primary btn-lg tv-focus" id="rematchBtn" type="button">
             <span class="xb a" style="background:#0a4f0a;">OK</span>
-            <span>RIVINCITA IMMEDIATA</span>
+            <span>RIVINCITA</span>
           </button>
-          <button class="btn" id="menuBtn" type="button">Torna alla Lobby (Indietro)</button>
+          <button class="btn" id="menuBtn" type="button">Lobby (↩)</button>
         </div>
       </div>
     </section>
@@ -1152,8 +1088,9 @@ function renderGameOver() {
 function renderFooterPrompts() {
   const map = {
     [PHASES.SETUP]: [
-      { key: "dpad", text: "◀▶▲▼", label: "Scegli opzioni" },
-      { key: "a", text: "OK", label: "Seleziona / Gioca" }
+      { key: "dpad", text: "◀▶▲▼", label: "Scegli" },
+      { key: "a", text: "OK", label: "Seleziona / Gioca" },
+      { key: "b", text: "↩", label: "Esci" }
     ],
     [PHASES.TURN_READY]: [
       { key: "a", text: "OK", label: "Metti su il vinile" },
@@ -1163,13 +1100,13 @@ function renderFooterPrompts() {
       { key: "dpad", text: "◀ ▶", label: "Sposta carta" },
       { key: "a", text: "OK", label: "Blocca qui" },
       { key: "x", text: "▲", label: "Play / Pausa" },
-      { key: "y", text: "▼", label: "Cambia (1 gett.)" }
+      { key: "y", text: "▼", label: "Cambia (1●)" }
     ],
     [PHASES.CHALLENGE]: [
       { key: "y", text: "▼", label: "Sfidante RUBA!" },
       { key: "dpad", text: "◀ ▶", label: "Slot sfida" },
-      { key: "a", text: "OK", label: "Rivela anno" },
-      { key: "b", text: "↩", label: "Annulla sfida" }
+      { key: "a", text: "OK", label: "Rivela" },
+      { key: "b", text: "↩", label: "Annulla" }
     ],
     [PHASES.REVEAL]: [
       { key: "a", text: "OK", label: "Prossimo turno" },
@@ -1195,7 +1132,8 @@ function renderFooterPrompts() {
 }
 
 function render() {
-  updateHeaderBadges();
+  renderHeaderScoreboard();
+  updateFooterCounter();
   renderFooterPrompts();
 
   if (game.phase === PHASES.SETUP) renderSetup();
@@ -1209,17 +1147,18 @@ function render() {
 soundToggleBtn.addEventListener("click", () => {
   sound.muted = !sound.muted;
   freeAudio.setMuted(sound.muted);
-  soundToggleBtn.textContent = sound.muted ? "♪ Audio OFF" : "♪ Audio ON";
+  if (sound.muted) sound.stopDemoLoop();
+  soundToggleBtn.textContent = sound.muted ? "♪ OFF" : "♪ ON";
 });
 
 fullscreenBtn?.addEventListener("click", async () => {
   try {
     if (!document.fullscreenElement) {
       await document.documentElement.requestFullscreen();
-      fullscreenBtn.textContent = "⛶ Esci schermo intero";
+      fullscreenBtn.textContent = "⛶ Esci";
     } else {
       await document.exitFullscreen();
-      fullscreenBtn.textContent = "⛶ Schermo intero";
+      fullscreenBtn.textContent = "⛶ Full";
     }
   } catch {
     showToast("Puoi attivare lo schermo intero dal menu del browser TV.");
@@ -1228,13 +1167,11 @@ fullscreenBtn?.addEventListener("click", async () => {
 
 document.addEventListener("fullscreenchange", () => {
   if (fullscreenBtn) {
-    fullscreenBtn.textContent = document.fullscreenElement ? "⛶ Esci schermo intero" : "⛶ Schermo intero";
+    fullscreenBtn.textContent = document.fullscreenElement ? "⛶ Esci" : "⛶ Full";
   }
 });
 
 function init() {
-  platformLabelEl.textContent = `${XboxBridge.getPlatformLabel()} · 1.000+ Hit Italiane (Audio 30s)`;
-  // Hide fullscreen toggle when already running inside native Google TV fullscreen APK
   if (XboxBridge.isAndroidTvHost() && fullscreenBtn) {
     fullscreenBtn.classList.add("hidden");
   }

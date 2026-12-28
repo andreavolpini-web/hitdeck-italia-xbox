@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.parseColor("#100f0e"));
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -52,6 +54,7 @@ public class MainActivity extends Activity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        settings.setTextZoom(100);
 
         webView.addJavascriptInterface(new TvHostBridge(), "HitDeckAndroidTV");
         webView.setWebChromeClient(new WebChromeClient());

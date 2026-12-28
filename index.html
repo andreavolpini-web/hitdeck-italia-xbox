@@ -19,40 +19,30 @@
         <div class="brand-disc" aria-hidden="true">
           <div class="brand-label"></div>
         </div>
-        <div>
-          <div class="brand-title-row">
-            <h1>HITDECK ITALIA</h1>
-            <span class="xbox-tag">TV PARTY</span>
-          </div>
-          <div class="brand-sub" id="platformLabel">Music Timeline Party · 1.000+ Hit Italiane (Audio 30s)</div>
+        <div class="brand-title-row">
+          <h1>HITDECK ITALIA</h1>
+          <span class="xbox-tag">TV</span>
         </div>
       </div>
 
+      <!-- Inline compact scoreboard appears here during matches to save vertical space -->
+      <div class="header-scoreboard" id="headerScoreboard"></div>
+
       <div class="status-group">
-        <div class="status-chip" id="gamepadStatus">
-          <span class="dot"></span>
-          <span>Telecomando / Pad / Tastiera</span>
-        </div>
-        <div class="status-chip ok" id="catalogStatus">
-          <span class="dot"></span>
-          <span>Catalogo Italia · Audio 30s (∞)</span>
-        </div>
-        <button class="btn btn-pill" id="fullscreenBtn" type="button">⛶ Schermo intero</button>
-        <button class="btn btn-pill" id="soundToggleBtn" type="button">♪ Audio ON</button>
+        <button class="btn btn-pill" id="fullscreenBtn" type="button">⛶ Full</button>
+        <button class="btn btn-pill" id="soundToggleBtn" type="button">♪ ON</button>
       </div>
     </header>
 
     <main class="main-stage" id="stage"></main>
+
+    <footer class="xbox-footer">
+      <div class="prompts" id="xboxPrompts"></div>
+      <div class="brand-sub" id="deckCounter">1.000+ Hit Italia (∞)</div>
+    </footer>
   </div>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
-
-  <footer class="xbox-footer">
-    <div class="xbox-footer-inner">
-      <div class="prompts" id="xboxPrompts"></div>
-      <div class="brand-sub" id="deckCounter">Catalogo Italia pronto (∞)</div>
-    </div>
-  </footer>
 
   <script type="module" src="./src/app.js"></script>
 </body>
