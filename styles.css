@@ -699,6 +699,23 @@ button, input, select {
   padding: 4px 8px;
 }
 
+.audio-progress-track {
+  width: 100%;
+  max-width: 340px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.audio-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #16a34a 0%, #f59e0b 100%);
+  transition: width 0.25s linear;
+}
+
 .slot-readout {
   display: inline-block;
   padding: 7px 15px;

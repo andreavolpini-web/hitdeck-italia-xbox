@@ -10,6 +10,7 @@ import {
 import { SoundEngine } from "./audio.js";
 import { XboxControllerManager } from "./gamepad.js";
 import { SpotifyClient } from "./spotify.js";
+import { FreeItalianCatalogDeck, FreePreviewAudioPlayer } from "./free-catalog.js";
 import {
   HitDeckGame,
   PHASES,
@@ -41,18 +42,25 @@ const PACK_SWATCHES = {
 const game = new HitDeckGame();
 const sound = new SoundEngine();
 const spotify = new SpotifyClient();
+const freeAudio = new FreePreviewAudioPlayer(({ progressPct }) => {
+  if (typeof progressPct === "number") {
+    const fill = document.getElementById("audioProgressFill");
+    if (fill) fill.style.width = `${progressPct.toFixed(1)}%`;
+  }
+});
 
 const uiState = {
   playerNames: ["Giocatore 1", "Giocatore 2"],
   targetCards: 10,
   packId: "infinite-italia",
-  sourceMode: "demo", // "demo" | "spotify-catalog"
+  sourceMode: "free-catalog", // "free-catalog" | "spotify-catalog" | "demo"
   enableChallenges: true,
   enableBonusGuess: true,
   devices: [],
   isPlayingAudio: false,
   isBusy: false,
   demoQueue: [],
+  freeDeck: null,
   spotifyDeck: null
 };
 
@@ -253,21 +261,34 @@ function shuffleCopy(list) {
 
 // --- Deck Drawing ---
 async function prepareDeckForNewGame() {
+  if (uiState.sourceMode === "free-catalog") {
+    uiState.spotifyDeck = null;
+    uiState.freeDeck = new FreeItalianCatalogDeck(uiState.packId);
+    showToast("Pesco i primi brani italiani gratuiti (audio reale 30s)...");
+    await uiState.freeDeck.ensureBuffer(16);
+    return;
+  }
+
   if (uiState.sourceMode === "spotify-catalog") {
     if (!spotify.isConnected()) {
-      throw new Error("Collega prima il tuo account Spotify Premium oppure usa la Modalità Demo.");
+      throw new Error("Collega prima Spotify Premium oppure scegli la modalità Gratis (30s).");
     }
+    uiState.freeDeck = null;
     uiState.spotifyDeck = spotify.createRandomCatalogDeck(uiState.packId);
     showToast("Pesco i primi brani casuali dal catalogo Spotify Italia...");
     await uiState.spotifyDeck.ensureBuffer(20);
     return;
   }
 
+  uiState.freeDeck = null;
   uiState.spotifyDeck = null;
   uiState.demoQueue = shuffleCopy(getDemoSongsByPack(uiState.packId));
 }
 
 async function drawNextSong() {
+  if (uiState.sourceMode === "free-catalog" && uiState.freeDeck) {
+    return await uiState.freeDeck.drawNext();
+  }
   if (uiState.sourceMode === "spotify-catalog" && uiState.spotifyDeck) {
     return await uiState.spotifyDeck.drawNext();
   }
@@ -282,7 +303,15 @@ async function playCurrentSong() {
   const song = game.currentSong;
   if (!song) return;
 
-  if (uiState.sourceMode === "spotify-catalog") {
+  if (uiState.sourceMode === "free-catalog") {
+    try {
+      await freeAudio.play(song.previewUrl);
+      uiState.isPlayingAudio = true;
+    } catch (err) {
+      uiState.isPlayingAudio = false;
+      showToast("Premi X (o Riproduci) per far partire l'anteprima audio nel browser.", false);
+    }
+  } else if (uiState.sourceMode === "spotify-catalog") {
     try {
       await spotify.playTrack(song);
       uiState.isPlayingAudio = true;
@@ -301,7 +330,9 @@ async function playCurrentSong() {
 }
 
 async function stopCurrentSong() {
-  if (uiState.sourceMode === "spotify-catalog") {
+  if (uiState.sourceMode === "free-catalog") {
+    freeAudio.stop();
+  } else if (uiState.sourceMode === "spotify-catalog") {
     await spotify.pausePlayback();
   } else {
     sound.stopDemoLoop();
@@ -590,20 +621,28 @@ async function refreshSpotifyDevices() {
 }
 
 function updateHeaderBadges() {
-  if (spotify.isConnected()) {
+  if (uiState.sourceMode === "free-catalog") {
+    spotifyStatusEl.classList.add("ok");
+    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Audio: Gratis 30s (∞ Italia)</span>`;
+  } else if (uiState.sourceMode === "spotify-catalog" && spotify.isConnected()) {
     spotifyStatusEl.classList.add("ok");
     const dev = uiState.devices.find((d) => d.id === spotify.selectedDeviceId);
     const label = dev ? `Spotify: ${dev.name}` : "Spotify: Connesso";
     spotifyStatusEl.innerHTML = `<span class="dot"></span><span>${escapeHtml(label)}</span>`;
+  } else if (uiState.sourceMode === "spotify-catalog") {
+    spotifyStatusEl.classList.remove("ok");
+    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Spotify: Non collegato</span>`;
   } else {
     spotifyStatusEl.classList.remove("ok");
-    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Spotify: Modalità Demo</span>`;
+    spotifyStatusEl.innerHTML = `<span class="dot"></span><span>Modalità Demo Offline</span>`;
   }
 
-  if (uiState.sourceMode === "spotify-catalog" && uiState.spotifyDeck) {
+  if (uiState.sourceMode === "free-catalog" && uiState.freeDeck) {
+    deckCounterEl.textContent = `Catalogo Italia Gratis · ${uiState.freeDeck.discoveredTotal} brani pescati (∞)`;
+  } else if (uiState.sourceMode === "spotify-catalog" && uiState.spotifyDeck) {
     deckCounterEl.textContent = `Catalogo Spotify Italia · ${uiState.spotifyDeck.discoveredTotal} pescati (∞)`;
   } else {
-    deckCounterEl.textContent = `Demo Italia · ${getDemoSongsByPack(uiState.packId).length} brani · Pool Spotify: ${getTotalSeededArtistCount()}+ artisti (∞)`;
+    deckCounterEl.textContent = `Catalogo Italia Gratis (30s · ${getTotalSeededArtistCount()}+ artisti · ∞)`;
   }
 }
 
@@ -706,8 +745,8 @@ function renderSetup() {
         <div class="hero-kicker">Xbox Living Room Music Show</div>
         <h2 class="hero-headline">Ascolta la hit italiana, indovina l'anno e completa la tua collezione di vinili.</h2>
         <p class="hero-desc">
-          Pesca casuale infinita dal <strong>catalogo globale Spotify (market=IT)</strong> senza usare le tue playlist personali,
-          con giradischi animato, sfide <strong>RUBA!</strong> e controllo nativo da gamepad Xbox.
+          <strong>100% gratis e senza login:</strong> pesca casualmente da oltre <strong>1.000 brani italiani (1958–2026)</strong>
+          con anteprime audio originali da 30 secondi direttamente su <strong>Xbox Edge</strong>, sfide <strong>RUBA!</strong> e controllo nativo da gamepad.
         </p>
       </div>
       <div class="fanned-sleeves" aria-hidden="true">
@@ -810,84 +849,108 @@ function renderSetup() {
       </section>
 
       <section class="panel">
-        <h2 class="section-title">2. Sorgente Audio (Spotify Catalogo Casuale)</h2>
+        <h2 class="section-title">2. Sorgente Audio &amp; Guida Xbox</h2>
 
         <div class="field-group">
-          <span class="field-label">Modalità audio</span>
+          <span class="field-label">Modalità musica</span>
           <div class="option-pills">
-            <button type="button" class="pill-btn ${uiState.sourceMode === "demo" ? "active" : ""}" data-source-mode="demo">
-              Test Demo Italia (118 Hit)
+            <button type="button" class="pill-btn ${uiState.sourceMode === "free-catalog" ? "active" : ""}" data-source-mode="free-catalog">
+              Gratis · Audio 30s (∞ Italia)
             </button>
             <button type="button" class="pill-btn ${uiState.sourceMode === "spotify-catalog" ? "active" : ""}" data-source-mode="spotify-catalog">
-              Spotify Catalogo Casuale (∞)
+              Spotify Premium (Brani interi)
+            </button>
+            <button type="button" class="pill-btn ${uiState.sourceMode === "demo" ? "active" : ""}" data-source-mode="demo">
+              Demo Offline
             </button>
           </div>
         </div>
 
-        <div class="info-note" style="margin-bottom:16px;">
-          <strong>Catalogo globale, zero playlist personali:</strong> in modalità Spotify il gioco pesca
-          casualmente da migliaia di brani italiani (<code>market=IT</code>, 1958–2026, ${getTotalSeededArtistCount()}+ artisti)
-          con correzione automatica degli anni dei remaster.
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="clientIdInput">Spotify Client ID (Personal Tier · Premium)</label>
-          <input
-            class="text-input"
-            id="clientIdInput"
-            value="${escapeHtml(spotify.clientId)}"
-            placeholder="Incolla il Client ID da developer.spotify.com"
-          />
-        </div>
-
-        <div class="option-pills" style="margin-bottom:14px;">
-          ${
-            !isSpotifyConnected
-              ? `<button class="btn btn-primary" id="spotifyLoginBtn" type="button">Connetti Spotify (PKCE)</button>`
-              : `
-                <button class="btn" id="refreshDevicesBtn" type="button">Aggiorna Xbox / Speaker</button>
-                <button class="btn btn-danger" id="spotifyLogoutBtn" type="button">Disconnetti</button>
-              `
-          }
-          <button class="btn" id="copyRedirectBtn" type="button">Copia Redirect URI</button>
-          ${spotify.clientId ? `<button class="btn" id="copyXboxLinkBtn" type="button">Copia link con Client ID</button>` : ""}
-        </div>
-
         ${
-          isSpotifyConnected
+          uiState.sourceMode === "free-catalog"
             ? `
-            <div class="field-group">
-              <label class="field-label" for="deviceSelect">Dispositivo Spotify Connect</label>
-              <select class="select-input" id="deviceSelect">
-                ${
-                  uiState.devices.length === 0
-                    ? `<option value="">Nessun dispositivo attivo — apri Spotify sulla Xbox!</option>`
-                    : uiState.devices
-                        .map(
-                          (d) =>
-                            `<option value="${escapeHtml(d.id)}" ${d.id === spotify.selectedDeviceId ? "selected" : ""}>${escapeHtml(d.name)} (${escapeHtml(d.type)})${d.is_active ? " · Attivo" : ""}</option>`
-                        )
-                        .join("")
-                }
-              </select>
+            <div class="info-note" style="margin-bottom:14px; border-color:rgba(22,163,74,0.45); background:rgba(16,124,16,0.12);">
+              <strong style="color:#86efac;">✓ Tutto pronto! Zero account e zero abbonamenti</strong><br/>
+              Il gioco pesca casualmente da <strong>oltre 1.000 brani italiani reali</strong> (1958–2026,
+              ${getTotalSeededArtistCount()}+ artisti e parole italiane sul catalogo IT) riproducendo
+              <strong>30 secondi veri del brano originale</strong> in loop, con correzione automatica degli anni dei remaster.
+            </div>
+
+            <div class="info-note" style="margin-bottom:14px;">
+              <strong>Come giocare subito su Xbox (Microsoft Edge):</strong><br/>
+              1. Apri questo sito su <strong>Microsoft Edge</strong> dalla tua Xbox (non serve aprire Spotify!).<br/>
+              2. Premi <strong>⛶ Schermo intero</strong> in alto a destra.<br/>
+              3. Premi il tasto <strong>Menu (≡)</strong> sul controller → <strong>Usa controlli di gioco</strong>.<br/>
+              4. Premi <strong>GIOCA SUBITO</strong> e divertiti dal divano con <code>D-Pad</code>, <code>A</code>, <code>B</code>, <code>X</code>, <code>Y</code>!
+            </div>
+
+            <div class="info-note">
+              <strong>Comandi controller Xbox:</strong><br/>
+              <code>◀ ▶</code> sposta carta · <code>A</code> conferma · <code>X</code> Play/Pausa audio · <code>Y</code> cambia brano (1 gettone) o sfida <strong>RUBA!</strong>
             </div>
           `
-            : `
-            <div class="info-note" style="margin-bottom:12px;">
-              <strong>Setup rapido su developer.spotify.com:</strong><br/>
-              1. Crea un'app (Spotify Premium) e incolla questo Redirect URI:<br/>
-              <code>${escapeHtml(redirectUri)}</code><br/>
-              2. Incolla qui il Client ID e premi <em>Connetti Spotify</em>.
+            : uiState.sourceMode === "spotify-catalog"
+              ? `
+            <div class="info-note" style="margin-bottom:14px;">
+              <strong>Opzione Spotify Premium:</strong> pesca casualmente dal catalogo globale Spotify (<code>market=IT</code>, nessuna playlist personale) comandando l'app Spotify in background sulla Xbox via Spotify Connect.
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="clientIdInput">Spotify Client ID (richiede Spotify Premium)</label>
+              <input
+                class="text-input"
+                id="clientIdInput"
+                value="${escapeHtml(spotify.clientId)}"
+                placeholder="Incolla il Client ID da developer.spotify.com"
+              />
+            </div>
+
+            <div class="option-pills" style="margin-bottom:14px;">
+              ${
+                !isSpotifyConnected
+                  ? `<button class="btn btn-primary" id="spotifyLoginBtn" type="button">Connetti Spotify (PKCE)</button>`
+                  : `
+                    <button class="btn" id="refreshDevicesBtn" type="button">Aggiorna Xbox / Speaker</button>
+                    <button class="btn btn-danger" id="spotifyLogoutBtn" type="button">Disconnetti</button>
+                  `
+              }
+              <button class="btn" id="copyRedirectBtn" type="button">Copia Redirect URI</button>
+              ${spotify.clientId ? `<button class="btn" id="copyXboxLinkBtn" type="button">Copia link con Client ID</button>` : ""}
+            </div>
+
+            ${
+              isSpotifyConnected
+                ? `
+                <div class="field-group">
+                  <label class="field-label" for="deviceSelect">Dispositivo Spotify Connect</label>
+                  <select class="select-input" id="deviceSelect">
+                    ${
+                      uiState.devices.length === 0
+                        ? `<option value="">Nessun dispositivo attivo — apri Spotify sulla Xbox!</option>`
+                        : uiState.devices
+                            .map(
+                              (d) =>
+                                `<option value="${escapeHtml(d.id)}" ${d.id === spotify.selectedDeviceId ? "selected" : ""}>${escapeHtml(d.name)} (${escapeHtml(d.type)})${d.is_active ? " · Attivo" : ""}</option>`
+                            )
+                            .join("")
+                    }
+                  </select>
+                </div>
+              `
+                : `
+                <div class="info-note">
+                  <strong>Redirect URI da inserire su developer.spotify.com:</strong><br/>
+                  <code>${escapeHtml(redirectUri)}</code>
+                </div>
+              `
+            }
+          `
+              : `
+            <div class="info-note">
+              <strong>Modalità Demo Offline (118 classici italiani):</strong> usa il mazzo interno con indizi testuali e synth locale quando sei senza connessione internet.
             </div>
           `
         }
-
-        <div class="info-note">
-          <strong>Come giocare su Xbox (Microsoft Edge):</strong><br/>
-          1. Apri l'app ufficiale <strong>Spotify</strong> sulla Xbox e lasciala in background.<br/>
-          2. Apri questo link su <strong>Microsoft Edge</strong>, clicca <em>⛶ Schermo intero</em>.<br/>
-          3. Premi il tasto <strong>Menu (≡)</strong> sul controller → <strong>Usa controlli di gioco</strong>: così D-Pad e tasti A/B/X/Y comandano il gioco direttamente!
-        </div>
       </section>
     </div>
   `;
@@ -1041,9 +1104,11 @@ function renderPlaying() {
         <h2 class="hero-headline" style="font-size:1.65rem; margin:0 0 8px;">In che anno è uscita questa hit?</h2>
         <p class="hero-desc" style="font-size:0.88rem;">
           ${
-            uiState.sourceMode === "spotify-catalog"
-              ? "Audio in riproduzione via Spotify Connect su Xbox (titolo, artista e anno nascosti!)."
-              : `Indizio modalità demo: <strong>${escapeHtml(song.artist)}</strong> — <em>${escapeHtml(song.hint || "Musica Italiana")}</em>`
+            uiState.sourceMode === "free-catalog"
+              ? "Ascolta l'anteprima reale da 30 secondi (in loop) — titolo, artista e anno sono nascosti!"
+              : uiState.sourceMode === "spotify-catalog"
+                ? "Audio in riproduzione via Spotify Connect su Xbox (titolo, artista e anno nascosti!)."
+                : `Indizio modalità demo offline: <strong>${escapeHtml(song.artist)}</strong> — <em>${escapeHtml(song.hint || "Musica Italiana")}</em>`
           }
         </p>
 
@@ -1051,6 +1116,12 @@ function renderPlaying() {
           <canvas id="eqCanvas" class="eq-canvas" width="220" height="36"></canvas>
           <span class="slot-readout">Posizione: ${escapeHtml(slotText)}</span>
         </div>
+
+        ${
+          uiState.sourceMode === "free-catalog"
+            ? `<div class="audio-progress-track" aria-hidden="true"><div class="audio-progress-fill" id="audioProgressFill"></div></div>`
+            : ""
+        }
       </div>
 
       <div class="action-stack">
@@ -1328,6 +1399,7 @@ function render() {
 
 soundToggleBtn.addEventListener("click", () => {
   sound.muted = !sound.muted;
+  freeAudio.setMuted(sound.muted);
   if (sound.muted) sound.stopDemoLoop();
   soundToggleBtn.textContent = sound.muted ? "♪ Audio OFF" : "♪ Audio ON";
 });
@@ -1353,7 +1425,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 async function init() {
-  platformLabelEl.textContent = `${XboxBridge.getPlatformLabel()} · Catalogo Spotify Italia Casuale`;
+  platformLabelEl.textContent = `${XboxBridge.getPlatformLabel()} · Catalogo Italia Gratis (30s · ∞)`;
   controller.start();
 
   if (spotify.captureClientIdFromUrl()) {
