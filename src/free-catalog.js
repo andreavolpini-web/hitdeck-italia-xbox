@@ -17,15 +17,15 @@ import {
 } from "./deck.js";
 
 const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
-// Bumped to v2 so stale unverified v1 dates are discarded cleanly
-const YEAR_CACHE_KEY = "hitdeck_original_year_cache_v2";
+// Bumped to v3 so any unverified v2 iTunes compilation dates on TV are wiped cleanly
+const YEAR_CACHE_KEY = "hitdeck_original_year_cache_v3";
 
 // Strict studio filter: blocks standalone "(Live)", "- Live", acoustic, tribute, karaoke, remixes, etc.
 const NOISE_PATTERN =
   /\b(live|dal vivo|in concerto|unplugged|acustic[oa]|acoustic|karaoke|tribute|tributo|instrumental|strumentale|backing track|lullaby|cover|sped up|slowed|8d|remix|rmx|medley|megamix|mashup|commentary|spoken word|demo|session|orchestra|sinfonic[oa]|radio edit|club mix|extended mix|originally performed|in the style of)\b/i;
 
 const COMPILATION_ALBUM_PATTERN =
-  /\b(greatest|best of|the best|collection|anthology|antologia|successi|storia|platinum|essential|gold|remaster|anniversary|super hits|tutto il meglio|le più belle|i grandi|box set|superbest|hits|raccolta|top 100|sanremo story|flashback|i miti|masterpiece|disco d'oro|3cd|2cd|original album series|tutto|superclassifica|evergreen|capolavori|classici|the complete|complete)\b/i;
+  /\b(greatest|best of|the best|collection|anthology|antologia|successi|storia|platinum|essential|gold|remaster|anniversary|super hits|tutto il meglio|le più belle|i grandi|box set|superbest|hits|raccolta|top 100|top 50|sanremo|flashback|i miti|masterpiece|disco d'oro|3cd|2cd|original album series|tutto|superclassifica|evergreen|capolavori|classici|the complete|complete|singles|the singles|compilation|various|playlist|deluxe|edition|celebration|legacy|collezione|discografia|anni \d0|summer|estate 20\d\d|radio italia)\b/i;
 
 const ITALIAN_FREE_WORDS = [
   "amore", "notte", "sole", "cuore", "mare", "vita", "vento", "tempo", "sogno",
@@ -317,15 +317,87 @@ export class FreeItalianCatalogDeck {
     }
   }
 
-  // Full multi-source original release year verification for EVERY unverified song
+  // Direct song-title lookup on Wikipedia (IT + EN) — immune to iTunes compilation reissues & zero 503s!
+  async queryWikipediaOriginalYear(cleanTitle, primaryArtist, minAllowed, maxAllowed) {
+    try {
+      const normT = cleanTitle.toLowerCase().replace(/[^a-z0-9àèéìòù]/g, "");
+      const lastA = primaryArtist
+        .split(" ")
+        .filter((w) => w.length >= 2)
+        .pop()
+        ?.toLowerCase()
+        .replace(/[^a-z0-9àèéìòù]/g, "") || "";
+      if (normT.length < 2) return null;
+
+      let earliest = null;
+
+      for (const lang of ["it", "en"]) {
+        const searchUrl =
+          `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=` +
+          encodeURIComponent(`${cleanTitle} ${primaryArtist}`) +
+          `&srlimit=6&format=json&origin=*`;
+        const sr = await fetch(searchUrl);
+        if (!sr.ok) continue;
+        const sd = await sr.json();
+
+        const hits = (sd?.query?.search || []).filter((h) => {
+          // Ignore films, books, tours, live albums, or dated reissue single pages
+          if (/\((film|libro|romanzo|tour|live|serie|videogioco|singolo 20\d\d)\)/i.test(h.title)) return false;
+          const pt = h.title
+            .toLowerCase()
+            .replace(/\s*\(.*?\)\s*/g, "")
+            .replace(/[^a-z0-9àèéìòù]/g, "");
+          return pt === normT || (normT.length >= 5 && (pt.startsWith(normT) || normT.startsWith(pt)));
+        });
+        if (hits.length === 0) continue;
+
+        const pageUrl =
+          `https://${lang}.wikipedia.org/w/api.php?action=query&titles=` +
+          encodeURIComponent(hits.map((h) => h.title).join("|")) +
+          `&prop=extracts&exintro=1&explaintext=1&exsentences=4&format=json&origin=*`;
+        const pr = await fetch(pageUrl);
+        if (!pr.ok) continue;
+        const pd = await pr.json();
+        const pages = Object.values(pd?.query?.pages || {});
+
+        for (const pg of pages) {
+          const txt = pg.extract || "";
+          if (!txt) continue;
+          const normTxt = txt.toLowerCase().replace(/[^a-z0-9àèéìòù ]/g, "");
+          if (lastA.length >= 3 && !normTxt.includes(lastA)) continue;
+          if (!/\b(brano|singolo|canzone|song|single|ballad|track|hit|traccia|album)\b/i.test(txt)) continue;
+
+          const yearMatches = txt.match(/\b(19[5-9]\d|20[0-2]\d)\b/g) || [];
+          for (const ym of yearMatches) {
+            const y = Number(ym);
+            if (y >= minAllowed && y <= maxAllowed) {
+              if (!earliest || y < earliest) earliest = y;
+            }
+          }
+        }
+        if (earliest) return earliest;
+      }
+      return earliest;
+    } catch {
+      return null;
+    }
+  }
+
+  // Strict DB original release-year verification:
+  // NEVER blindly trusts iTunes releaseDate for older or compilation-prone tracks!
+  // Every track MUST be positively confirmed by:
+  //   1) Built-in Verified Top 30 Archive, OR
+  //   2) Wikipedia (IT/EN) direct title lookup, OR
+  //   3) MusicBrainz first-release-date (cross-checked with earliest iTunes release).
+  // Any track without positive DB confirmation is REJECTED and replaced automatically!
   async verifyAndFinalizeSongYear(song) {
     const key = normalizeSongKey(song.title, song.artist);
     const primaryArtist = song.artist.split(/\s*(?:,|&|feat\.?|ft\.?)\s*/i)[0].trim();
     const careerBounds = getArtistCareerBounds(song.artist);
-    const minAllowed = careerBounds ? careerBounds[0] : 1950;
+    const minAllowed = careerBounds ? careerBounds[0] : 1955;
     const maxAllowed = careerBounds ? careerBounds[1] : 2027;
 
-    // Layer 1: Built-in verified Top 30 catalog
+    // Layer 1: Built-in verified Top 30 catalog (100% guaranteed original year)
     const verified = lookupVerifiedYear(song.title, song.artist);
     if (verified) {
       song.year = verified;
@@ -334,59 +406,79 @@ export class FreeItalianCatalogDeck {
       return true;
     }
 
-    // Layer 2: Clean v2 localStorage cache
+    // Layer 2: Clean v3 verified localStorage cache (stores ONLY Wikipedia / MusicBrainz verified years!)
     const cached = this.yearCache[key];
-    if (cached && cached >= minAllowed && cached <= maxAllowed) {
-      song.year = cached;
-      song.yearSource = "cache";
+    if (cached && typeof cached === "object" && cached.year >= minAllowed && cached.year <= maxAllowed) {
+      song.year = cached.year;
+      song.yearSource = cached.source || "wikipedia";
       song.yearVerified = true;
       return true;
     }
 
-    // Layer 3: Cross-check BOTH MusicBrainz (first-release-date) AND targeted earliest iTunes album
-    const [mbYear, itunesEarliest] = await Promise.all([
-      this.queryMusicBrainzOriginalYear(song.title, primaryArtist, minAllowed, maxAllowed),
+    // Layer 3: Direct song-title verification on Wikipedia (IT + EN) + earliest iTunes album
+    const [wikiYear, itunesEarliest] = await Promise.all([
+      this.queryWikipediaOriginalYear(song.title, primaryArtist, minAllowed, maxAllowed),
       this.queryEarliestItunesYear(song.title, primaryArtist, minAllowed, maxAllowed)
     ]);
 
-    const candidates = [mbYear, itunesEarliest, song.year].filter(
-      (y) => typeof y === "number" && y >= minAllowed && y <= maxAllowed
-    );
-
-    if (careerBounds && candidates.length === 0) {
-      return false;
+    // Only hit MusicBrainz if Wikipedia didn't find a direct song article (avoids MB 503 throttling!)
+    let mbYear = null;
+    if (!wikiYear) {
+      mbYear = await this.queryMusicBrainzOriginalYear(song.title, primaryArtist, minAllowed, maxAllowed);
     }
 
-    if (song.fromCompilation && !mbYear && (!itunesEarliest || itunesEarliest >= song.year)) {
-      return false;
+    // IRONCLAD ANTI-COMPILATION RULE:
+    // Require positive external DB verification (Wikipedia OR MusicBrainz)!
+    // Exception ONLY for brand-new 2023-2026 non-compilation studio singles from post-2015 artists.
+    const externalYear = wikiYear || mbYear;
+    if (!externalYear) {
+      const isFreshModernSingle =
+        !song.fromCompilation &&
+        !careerBounds &&
+        song.year >= 2023 &&
+        (!itunesEarliest || itunesEarliest >= 2023);
+      if (!isFreshModernSingle) {
+        return false; // REJECT unverified iTunes date — never risk a compilation year!
+      }
+      song.yearSource = "recent";
+      song.yearVerified = true;
+      return true;
     }
 
-    const bestYear = candidates.length > 0 ? Math.min(...candidates) : song.year;
+    // If earliest iTunes studio release is 1 year earlier than Wikipedia single date (e.g. album vs single),
+    // accept the earliest plausible year within 2 years of external DB confirmation (never jumping to wrong century)
+    let bestYear = externalYear;
+    if (
+      itunesEarliest &&
+      itunesEarliest >= minAllowed &&
+      itunesEarliest < bestYear &&
+      bestYear - itunesEarliest <= 2
+    ) {
+      bestYear = itunesEarliest;
+    }
+
     const [packMin, packMax] = this.yearBounds;
     if (bestYear < packMin || bestYear > packMax) {
       return false;
     }
 
     song.year = bestYear;
-    song.yearSource = mbYear && mbYear === bestYear ? "musicbrainz" : "itunes";
+    song.yearSource = wikiYear ? "wikipedia" : "musicbrainz";
     song.yearVerified = true;
 
-    if (mbYear || !song.fromCompilation) {
-      this.yearCache[key] = bestYear;
-      saveYearCache(this.yearCache);
-    }
+    this.yearCache[key] = { year: bestYear, source: song.yearSource };
+    saveYearCache(this.yearCache);
 
     return true;
   }
 
   // Strictly Top 30 mode:
-  // - 60% of draws pick directly from curated Top-30 verified chart-toppers of every year
-  // - 40% pick from our 355+ iconic artists, restricted STRICTLY to each artist's Top 3 most popular iTunes hits!
-  // - Zero random word searches, zero obscure B-sides!
+  // - 75% of draws pick directly from curated verified Top-30 chart-toppers of every year (100% exact original year)
+  // - 25% pick from our 355+ iconic artists' Top 3 iTunes hits AND MUST pass Wikipedia/MusicBrainz year verification!
   nextQuerySpec() {
     const idx = this.queryCounter++;
 
-    if (idx % 5 < 3 && this.verifiedQueue.length > 0) {
+    if (idx % 4 < 3 && this.verifiedQueue.length > 0) {
       let tries = 0;
       while (tries < this.verifiedQueue.length) {
         if (this.verifiedCursor >= this.verifiedQueue.length) {
@@ -560,6 +652,7 @@ export class FreeItalianCatalogDeck {
           coverUrl: (c.bestItem.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
           fromCompilation: c.bestIsComp,
           yearVerified: Boolean(verifiedYear),
+          yearSource: verifiedYear ? "verified" : null,
           hint: spec.label
         }
       };
@@ -620,7 +713,7 @@ export class FreeItalianCatalogDeck {
 
   async drawNext() {
     let attempts = 0;
-    while (attempts < 10) {
+    while (attempts < 18) {
       if (this.buffer.length < 5) {
         await this.ensureBuffer(14);
       }

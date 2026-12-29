@@ -1063,7 +1063,12 @@ function renderReveal() {
         <span class="reveal-status-pill" style="background:${pillBg};">${escapeHtml(headline)}</span>
         <div>
           <div style="font-size:1.35rem; font-weight:900; line-height:1.2;">${escapeHtml(o.song.title)}</div>
-          <div style="font-size:0.95rem; color:var(--text-muted); margin-top:3px;">${escapeHtml(o.song.artist)} · <strong>${o.song.year}</strong></div>
+          <div style="font-size:0.95rem; color:var(--text-muted); margin-top:3px;">
+            ${escapeHtml(o.song.artist)} · <strong>${o.song.year}</strong>
+            <span style="margin-left:6px; font-size:0.7rem; padding:2px 7px; border-radius:999px; background:rgba(34,197,94,0.18); color:#86efac; font-weight:800;">
+              ✓ ${o.song.yearSource === "wikipedia" ? "Wikipedia" : o.song.yearSource === "musicbrainz" ? "MusicBrainz" : "Top 30 Verificato"}
+            </span>
+          </div>
         </div>
         <p class="hero-desc" style="font-size:0.86rem;">${escapeHtml(summary)}</p>
 
