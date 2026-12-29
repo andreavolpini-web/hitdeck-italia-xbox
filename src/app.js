@@ -1,6 +1,7 @@
 // Application controller uniting HitDeckGame, FreeItalianCatalogDeck (1,000+ Italian songs, 30s real audio),
 // Google TV Remote / Xbox Controller navigation, and strict 100vh single-screen zero-scroll TV layout.
 
+import qrcode from "../vendor/qrcode.mjs";
 import {
   PACK_OPTIONS,
   getTotalSeededArtistCount
@@ -45,6 +46,7 @@ const freeAudio = new FreePreviewAudioPlayer(({ progressPct }) => {
 
 const uiState = {
   playerNames: ["Giocatore 1", "Giocatore 2"],
+  playerMetas: [{ phoneId: null }, { phoneId: null }],
   targetCards: 10,
   packId: "infinite-world",
   enableChallenges: true,
@@ -52,7 +54,9 @@ const uiState = {
   isPlayingAudio: false,
   isBusy: false,
   freeDeck: null,
-  setupFocusIndex: -1
+  setupFocusIndex: -1,
+  remoteServerUrl: "",
+  remoteQrSvg: ""
 };
 
 // --- Confetti & Equalizer Loops ---
@@ -292,6 +296,7 @@ async function startMatch() {
 
     game.configure({
       playerNames: uiState.playerNames,
+      playerMetas: uiState.playerMetas,
       targetCards: uiState.targetCards,
       enableChallenges: uiState.enableChallenges,
       enableBonusGuess: uiState.enableBonusGuess,
@@ -590,7 +595,7 @@ const controller = new XboxControllerManager((action) => handleControlAction(act
 // --- Inline Header Scoreboard ---
 function renderHeaderScoreboard() {
   if (game.phase === PHASES.SETUP || game.phase === PHASES.GAME_OVER) {
-    headerScoreboardEl.innerHTML = `<span class="brand-sub">100% Gratis · ${getTotalSeededArtistCount()}+ Artisti World &amp; Italia · Audio 30s</span>`;
+    headerScoreboardEl.innerHTML = `<span class="brand-sub">100% Gratis · Top 30 di ogni anno (${getTotalSeededArtistCount()}+ Artisti) · Audio 30s</span>`;
     return;
   }
 
@@ -601,7 +606,7 @@ function renderHeaderScoreboard() {
       return `
         <div class="hud-player ${active ? "active" : ""}" style="${active ? `border-color:${p.color}` : ""}">
           <span class="hud-dot" style="background:${p.color}"></span>
-          <span>${escapeHtml(p.name)}</span>
+          <span>${p.phoneId ? "📱 " : ""}${escapeHtml(p.name)}</span>
           <span class="hud-cards">${p.timeline.length}/${game.config.targetCards}</span>
           <span class="hud-tokens" title="Gettoni">${dots || "0"}</span>
         </div>
@@ -612,10 +617,11 @@ function renderHeaderScoreboard() {
 
 function updateFooterCounter() {
   const pack = PACK_OPTIONS.find((p) => p.id === uiState.packId) || PACK_OPTIONS[0];
+  const lanHint = uiState.remoteServerUrl ? ` · 📱 ${uiState.remoteServerUrl.replace(/^https?:\/\//, "")}` : "";
   if (uiState.freeDeck) {
-    deckCounterEl.textContent = `${pack.label} · ${uiState.freeDeck.discoveredTotal} brani (∞)`;
+    deckCounterEl.textContent = `${pack.label} · Top 30 (${uiState.freeDeck.discoveredTotal} brani)${lanHint}`;
   } else {
-    deckCounterEl.textContent = `${pack.label} · Audio 30s (∞)`;
+    deckCounterEl.textContent = `${pack.label} · Solo Top 30${lanHint}`;
   }
 }
 
@@ -677,8 +683,24 @@ function renderTimeline({ interactive = false, challengeMode = false } = {}) {
 // --- Screen Renderers (All engineered to fit 100% inside 960x540 TV!) ---
 
 function renderSetup() {
+  const hasQr = Boolean(uiState.remoteServerUrl && uiState.remoteQrSvg);
   stageEl.innerHTML = `
-    <div class="setup-layout">
+    <div class="setup-layout ${hasQr ? "has-qr" : ""}">
+      ${
+        hasQr
+          ? `
+            <section class="panel setup-col qr-setup-col">
+              <h2 class="section-title" style="margin-bottom:0;">📱 Telecomandi QR</h2>
+              <div class="qr-frame">${uiState.remoteQrSvg}</div>
+              <div class="qr-url-pill">${escapeHtml(uiState.remoteServerUrl)}</div>
+              <div class="qr-hint">
+                Inquadra dal telefono sulla stessa <strong>Wi-Fi</strong> per giocare dal tuo smartphone!
+              </div>
+            </section>
+          `
+          : ""
+      }
+
       <section class="panel setup-col">
         <div>
           <h2 class="section-title">1. Giocatori (${uiState.playerNames.length} / 6)</h2>
@@ -693,6 +715,7 @@ function renderSetup() {
                 (name, i) => `
                 <div class="player-chip">
                   <span class="hud-dot" style="background:${PLAYER_COLORS[i % PLAYER_COLORS.length]}"></span>
+                  ${uiState.playerMetas[i]?.phoneId ? `<span class="phone-tag" title="Telefono collegato">📱</span>` : ""}
                   <input class="player-name-input" data-player-idx="${i}" value="${escapeHtml(name)}" maxlength="14" />
                 </div>
               `
@@ -702,7 +725,7 @@ function renderSetup() {
         </div>
 
         <div>
-          <span class="field-label">2. Scegli la Categoria</span>
+          <span class="field-label">2. Categoria (Solo Top 30 di ogni anno)</span>
           <div class="pack-cards">
             ${PACK_OPTIONS.map((p) => {
               const swatches = PACK_SWATCHES[p.id] || ["#d97706", "#16a34a", "#dc2626"];
@@ -712,7 +735,7 @@ function renderSetup() {
                     ${swatches.map((c) => `<span style="background:${c}"></span>`).join("")}
                   </div>
                   <div style="font-weight:900; font-size:0.86rem;">${escapeHtml(p.label)}</div>
-                  <div class="brand-sub" style="font-size:0.7rem; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.desc)}</div>
+                  <div class="brand-sub" style="font-size:0.68rem; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.desc)}</div>
                 </button>
               `;
             }).join("")}
@@ -749,7 +772,7 @@ function renderSetup() {
 
         <button class="btn btn-primary btn-lg" data-tv-nav style="width:100%;" id="startMatchBtn" type="button" ${uiState.isBusy ? "disabled" : ""}>
           <span class="xb a" style="background:#0a4f0a;">OK</span>
-          <span>${uiState.isBusy ? "Pesco i brani..." : "GIOCA SUBITO"}</span>
+          <span>${uiState.isBusy ? "Pesco le Top 30..." : "GIOCA SUBITO"}</span>
         </button>
       </section>
     </div>
@@ -758,12 +781,14 @@ function renderSetup() {
   stageEl.querySelectorAll(".player-name-input").forEach((inp) => {
     inp.addEventListener("input", (e) => {
       uiState.playerNames[Number(e.target.dataset.playerIdx)] = e.target.value;
+      syncPhones();
     });
   });
 
   document.getElementById("addPlayerBtn")?.addEventListener("click", () => {
     if (uiState.playerNames.length < 6) {
       uiState.playerNames.push(`Giocatore ${uiState.playerNames.length + 1}`);
+      uiState.playerMetas.push({ phoneId: null });
       sound.sfxMove();
       render();
     }
@@ -772,6 +797,7 @@ function renderSetup() {
   document.getElementById("removePlayerBtn")?.addEventListener("click", () => {
     if (uiState.playerNames.length > 1) {
       uiState.playerNames.pop();
+      uiState.playerMetas.pop();
       sound.sfxMove();
       render();
     }
@@ -812,10 +838,17 @@ function renderSetup() {
 function renderTurnReady() {
   const p = game.currentPlayer;
   const badge = PLAYER_BADGES[game.currentPlayerIndex % PLAYER_BADGES.length];
+  const kicker =
+    game.streakCount > 0
+      ? `🔥 MANO TUA · SERIE DA ${game.streakCount}!`
+      : p.phoneId
+      ? "📱 Controlla dal telefono o premi OK"
+      : "Tocca a te";
+
   stageEl.innerHTML = `
     <section class="panel hero-card" style="background:linear-gradient(145deg,#181715 0%, ${p.color} 150%);">
       <div class="player-avatar" style="margin:0 auto 10px; background:${p.color}; border:2px solid rgba(255,255,255,0.45);">${badge}</div>
-      <div class="hero-kicker">Passa il telecomando</div>
+      <div class="hero-kicker">${escapeHtml(kicker)}</div>
       <h2 class="hero-headline">${escapeHtml(p.name)}</h2>
       <p class="hero-desc" style="margin-bottom:20px;">
         <strong>${p.timeline.length}/${game.config.targetCards}</strong> vinili · <strong>${p.tokens}</strong> gettoni
@@ -845,7 +878,7 @@ function renderPlaying() {
 
         <div class="play-mid">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:900; background:${p.color}; color:#fff;">${escapeHtml(p.name)}</span>
+            <span style="padding:2px 9px; border-radius:999px; font-size:0.72rem; font-weight:900; background:${p.color}; color:#fff;">${p.phoneId ? "📱 " : ""}${escapeHtml(p.name)}</span>
             <span style="font-size:0.74rem; font-weight:800; color:var(--gold-bright);">${uiState.isPlayingAudio ? "● IN RIPRODUZIONE" : "❚❚ IN PAUSA"}</span>
           </div>
 
@@ -884,7 +917,7 @@ function renderPlaying() {
 
       <section class="panel timeline-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
-          <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — usa ◀ ▶ per spostare</span>
+          <span class="field-label" style="margin:0;">Collezione di ${escapeHtml(p.name)} — usa ◀ ▶ o il telefono</span>
           <span class="brand-sub" style="font-family:monospace;">← Più vecchia · Più recente →</span>
         </div>
         ${renderTimeline({ interactive: true })}
@@ -918,7 +951,7 @@ function renderChallenge() {
     <div class="play-layout">
       <section class="challenge-banner">
         <div>
-          <div class="hero-kicker">⚡ Sfida "RUBA!" (1 gettone)</div>
+          <div class="hero-kicker">⚡ Sfida "RUBA!" (1 gettone · anche dal telefono!)</div>
           <div style="font-size:1.1rem; font-weight:900; margin-top:2px;">
             ${escapeHtml(active.name)} blocca: ${escapeHtml(describeSlot(active.timeline, game.selectedSlot))}
           </div>
@@ -951,7 +984,7 @@ function renderChallenge() {
           ${
             game.challenge
               ? `Posizione di ${escapeHtml(game.players[game.challenge.challengerIndex].name)} — muovi con ◀ ▶`
-              : "Premi ▼ per scegliere chi ruba, oppure OK per scoprire l'anno"
+              : "Premi ▼ (o RUBA! dal telefono) per sfidare, oppure OK per scoprire l'anno"
           }
         </span>
         ${renderTimeline({ challengeMode: true })}
@@ -993,24 +1026,32 @@ function renderChallenge() {
 function renderReveal() {
   const o = game.lastOutcome;
   const active = game.currentPlayer;
+  const nextPlayer = game.players[(game.currentPlayerIndex + 1) % game.players.length];
   const thief = o.stolenBy !== null && o.stolenBy !== undefined ? game.players[o.stolenBy] : null;
 
   let pillBg = "#b91c1c";
-  let headline = "FUORI TEMPO! Carta scartata";
-  let summary = `${active.name} aveva puntato su "${o.slotLabel}".`;
+  let headline = "FUORI TEMPO! Mano persa";
+  let summary = `${active.name} aveva puntato su "${o.slotLabel}". La mano passa a ${nextPlayer.name}!`;
   let anim = "shake-wrong";
 
   if (o.activeCorrect) {
     pillBg = "#15803d";
-    headline = "COLPO PERFETTO! Vinile conquistato";
-    summary = `${active.name} sale a ${active.timeline.length}/${game.config.targetCards} vinili!`;
+    headline = "COLPO PERFETTO! 🔥 Mano tua";
+    summary = `${active.name} sale a ${active.timeline.length}/${game.config.targetCards} vinili e mantiene la mano!`;
     anim = "flip-reveal";
   } else if (thief) {
     pillBg = "#b45309";
     headline = `RUBATA DA ${thief.name.toUpperCase()}!`;
-    summary = `${active.name} ha sbagliato e ${thief.name} ha centrato l'anno rubando il vinile!`;
+    summary = `${active.name} ha sbagliato e ${thief.name} ha rubato il vinile! La mano passa a ${nextPlayer.name}.`;
     anim = "flip-reveal";
   }
+
+  const nextBtnText =
+    game.winnerIndex !== null
+      ? "VAI AL PODIO!"
+      : o.activeCorrect
+      ? "CONTINUA (MANO TUA)"
+      : `PASSA A ${nextPlayer.name.toUpperCase()}`;
 
   stageEl.innerHTML = `
     <section class="reveal-card">
@@ -1039,7 +1080,7 @@ function renderReveal() {
           }
           <button class="btn btn-primary btn-lg tv-focus" id="nextTurnBtn" type="button">
             <span class="xb a" style="background:#0a4f0a;">OK</span>
-            <span>${game.winnerIndex !== null ? "VAI AL PODIO!" : "PROSSIMO TURNO"}</span>
+            <span>${escapeHtml(nextBtnText)}</span>
           </button>
         </div>
       </div>
@@ -1064,7 +1105,7 @@ function renderGameOver() {
       <div class="gameover-banner" style="background:linear-gradient(135deg,#181614 0%,${winner.color} 70%,#d97706 100%);">
         <div class="hero-kicker">★ Campione della serata ★</div>
         <h2 style="font-size:1.8rem; margin:4px 0 2px;">${escapeHtml(winner.name)} ha vinto!</h2>
-        <div class="hero-desc">Collezione completata con ${winner.timeline.length} vinili italiani in ordine perfetto.</div>
+        <div class="hero-desc">Collezione completata con ${winner.timeline.length} vinili in ordine perfetto.</div>
       </div>
       <div class="gameover-body">
         <div class="timeline-wrapper" style="width:100%;">
@@ -1111,7 +1152,7 @@ function renderFooterPrompts() {
       { key: "b", text: "↩", label: "Annulla" }
     ],
     [PHASES.REVEAL]: [
-      { key: "a", text: "OK", label: "Prossimo turno" },
+      { key: "a", text: "OK", label: game.lastOutcome?.activeCorrect ? "Continua (mano tua)" : "Prossimo giocatore" },
       { key: "y", text: "▼", label: "+1 Gettone bonus" }
     ],
     [PHASES.GAME_OVER]: [
@@ -1133,6 +1174,288 @@ function renderFooterPrompts() {
     .join("");
 }
 
+// =========================================================
+// LOCAL WI-FI SMARTPHONE REMOTE BRIDGE (Android TV APK + Dev Server)
+// =========================================================
+const hasNativeLanBridge =
+  typeof window.HitDeckAndroidTV !== "undefined" &&
+  typeof window.HitDeckAndroidTV.getServerInfo === "function";
+
+let hasDevServerBridge = false;
+
+function buildPhoneSnapshot() {
+  const active = game.currentPlayer;
+  const tl = active ? active.timeline : [];
+  const slots = [];
+  for (let i = 0; i <= tl.length; i++) {
+    slots.push(describeSlot(tl, i));
+  }
+
+  const playersList =
+    game.phase === PHASES.SETUP
+      ? uiState.playerNames.map((name, idx) => ({
+          id: idx,
+          name,
+          phoneId: uiState.playerMetas[idx]?.phoneId || null,
+          color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+          cards: 0,
+          tokens: 2
+        }))
+      : game.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          phoneId: p.phoneId || null,
+          color: p.color,
+          cards: p.timeline.length,
+          tokens: p.tokens
+        }));
+
+  return {
+    phase: game.phase,
+    packId: uiState.packId,
+    packs: PACK_OPTIONS.map((p) => ({ id: p.id, label: p.label })),
+    targetCards: game.phase === PHASES.SETUP ? uiState.targetCards : game.config.targetCards,
+    enableBonusGuess: game.config.enableBonusGuess,
+    players: playersList,
+    currentPlayerIndex: game.currentPlayerIndex,
+    selectedSlot: game.selectedSlot,
+    slots,
+    streakCount: game.streakCount,
+    isPlayingAudio: uiState.isPlayingAudio,
+    isBusy: uiState.isBusy,
+    challenge: game.challenge,
+    bonusAwarded: game.bonusAwardedThisTurn,
+    winnerIndex: game.winnerIndex,
+    lastOutcome: game.lastOutcome
+      ? {
+          activeCorrect: game.lastOutcome.activeCorrect,
+          stolenBy: game.lastOutcome.stolenBy,
+          song: {
+            id: game.lastOutcome.song.id,
+            title: game.lastOutcome.song.title,
+            artist: game.lastOutcome.song.artist,
+            year: game.lastOutcome.song.year
+          }
+        }
+      : null
+  };
+}
+
+function syncPhones() {
+  if (!hasNativeLanBridge && !hasDevServerBridge) return;
+  const payload = JSON.stringify(buildPhoneSnapshot());
+  if (hasNativeLanBridge) {
+    try {
+      window.HitDeckAndroidTV.publishState(payload);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  fetch("/api/tv/state", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: payload
+  }).catch(() => {});
+}
+
+async function pollPhoneEvents() {
+  if (hasNativeLanBridge) {
+    try {
+      const raw = window.HitDeckAndroidTV.pollEvents();
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+  if (hasDevServerBridge) {
+    try {
+      const res = await fetch("/api/tv/events");
+      if (res.ok) return await res.json();
+    } catch {
+      // ignore
+    }
+  }
+  return [];
+}
+
+function registerPhonePlayer(phoneId, rawName) {
+  const cleanName = (rawName || "Giocatore").trim().slice(0, 14);
+  // 1. Update if same phone reconnects
+  const existingIdx = uiState.playerMetas.findIndex((m) => m && m.phoneId === phoneId);
+  if (existingIdx >= 0) {
+    uiState.playerNames[existingIdx] = cleanName;
+    if (game.players[existingIdx]) game.players[existingIdx].name = cleanName;
+    sound.sfxMove();
+    render();
+    return;
+  }
+
+  // 2. Replace default placeholder "Giocatore 1" / "Giocatore 2" cleanly if in SETUP
+  if (game.phase === PHASES.SETUP) {
+    const placeholderIdx = uiState.playerNames.findIndex(
+      (n, idx) => !uiState.playerMetas[idx]?.phoneId && /^Giocatore\s+\d+$/i.test(n.trim())
+    );
+    if (placeholderIdx >= 0) {
+      uiState.playerNames[placeholderIdx] = cleanName;
+      uiState.playerMetas[placeholderIdx] = { phoneId };
+    } else if (uiState.playerNames.length < 6) {
+      uiState.playerNames.push(cleanName);
+      uiState.playerMetas.push({ phoneId });
+    }
+    sound.sfxConfirm();
+    showToast(`📱 ${cleanName} collegato dal telefono!`);
+    render();
+  }
+}
+
+async function processPhoneEvent(ev) {
+  if (!ev || !ev.type) return;
+
+  if (ev.type === "join") {
+    if (ev.mode === "player") {
+      registerPhonePlayer(ev.phoneId, ev.name);
+    } else {
+      showToast("📱 Telecomando smartphone collegato!");
+      syncPhones();
+    }
+    return;
+  }
+
+  if (uiState.isBusy) return;
+
+  if (ev.type === "pack" && game.phase === PHASES.SETUP && ev.packId) {
+    uiState.packId = ev.packId;
+    sound.sfxMove();
+    render();
+    return;
+  }
+  if (ev.type === "start" && (game.phase === PHASES.SETUP || game.phase === PHASES.GAME_OVER)) {
+    await startMatch();
+    return;
+  }
+  if (ev.type === "draw" && game.phase === PHASES.TURN_READY) {
+    await startActiveTurn();
+    return;
+  }
+  if (ev.type === "move" && (game.phase === PHASES.PLAYING || (game.phase === PHASES.CHALLENGE && game.challenge))) {
+    game.moveSlot(Number(ev.delta) || 0);
+    sound.sfxMove();
+    render();
+    return;
+  }
+  if (ev.type === "set_slot" && game.phase === PHASES.PLAYING) {
+    const s = Math.max(0, Math.min(game.currentPlayer.timeline.length, Number(ev.slot) || 0));
+    game.selectedSlot = s;
+    sound.sfxMove();
+    render();
+    return;
+  }
+  if (ev.type === "play_pause" && game.phase === PHASES.PLAYING) {
+    await togglePlayPause();
+    return;
+  }
+  if (ev.type === "lock" && game.phase === PHASES.PLAYING) {
+    await confirmPlacement();
+    return;
+  }
+  if (ev.type === "skip" && game.phase === PHASES.PLAYING) {
+    await handleSkipSongWithToken();
+    return;
+  }
+  if (ev.type === "buy_card" && game.phase === PHASES.PLAYING) {
+    await handleBuyFreeCardWithTokens();
+    return;
+  }
+  if (ev.type === "claim_challenge" && game.phase === PHASES.CHALLENGE) {
+    let idx = Number(ev.challengerIndex);
+    if (!(idx >= 0 && idx !== game.currentPlayerIndex)) {
+      const found = game.players.findIndex((p, i) => i !== game.currentPlayerIndex && p.tokens >= 1);
+      idx = found;
+    }
+    if (idx >= 0 && game.selectChallenger(idx)) {
+      sound.sfxSteal();
+      render();
+    }
+    return;
+  }
+  if (ev.type === "set_challenge_slot" && game.phase === PHASES.CHALLENGE && game.challenge) {
+    const slot = Number(ev.slot);
+    if (slot !== game.selectedSlot && slot >= 0 && slot <= game.currentPlayer.timeline.length) {
+      game.challenge.slotIndex = slot;
+      sound.sfxMove();
+      render();
+    }
+    return;
+  }
+  if (ev.type === "cancel_challenge" && game.phase === PHASES.CHALLENGE) {
+    game.cancelChallenge();
+    sound.sfxMove();
+    render();
+    return;
+  }
+  if (ev.type === "reveal" && game.phase === PHASES.CHALLENGE) {
+    await confirmChallengeAndReveal();
+    return;
+  }
+  if (ev.type === "bonus_token" && game.phase === PHASES.REVEAL) {
+    if (game.awardBonusToken()) {
+      sound.sfxCorrect();
+      spawnConfetti(35, ["#f59e0b", "#fde047"]);
+      showToast(`+1 Gettone bonus a ${game.currentPlayer.name}!`);
+      render();
+    }
+    return;
+  }
+  if (ev.type === "next" && game.phase === PHASES.REVEAL) {
+    handleNextTurn();
+  }
+}
+
+async function initRemoteBridge() {
+  let url = "";
+  if (hasNativeLanBridge) {
+    try {
+      const info = JSON.parse(window.HitDeckAndroidTV.getServerInfo());
+      url = info?.url || "";
+    } catch {
+      url = "";
+    }
+  } else {
+    try {
+      const res = await fetch("/api/server-info");
+      if (res.ok) {
+        const info = await res.json();
+        if (info?.url) {
+          hasDevServerBridge = true;
+          url = info.url;
+        }
+      }
+    } catch {
+      // Running on static GitHub Pages / Xbox Edge without local LAN server -> hide QR cleanly
+    }
+  }
+
+  if (url) {
+    uiState.remoteServerUrl = url;
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    uiState.remoteQrSvg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    render();
+    syncPhones();
+
+    setInterval(async () => {
+      const events = await pollPhoneEvents();
+      if (Array.isArray(events) && events.length > 0) {
+        for (const ev of events) {
+          await processPhoneEvent(ev);
+        }
+      }
+    }, 160);
+  }
+}
+
 function render() {
   renderHeaderScoreboard();
   updateFooterCounter();
@@ -1144,6 +1467,8 @@ function render() {
   else if (game.phase === PHASES.CHALLENGE) renderChallenge();
   else if (game.phase === PHASES.REVEAL) renderReveal();
   else if (game.phase === PHASES.GAME_OVER) renderGameOver();
+
+  syncPhones();
 }
 
 soundToggleBtn.addEventListener("click", () => {
@@ -1179,6 +1504,7 @@ function init() {
   }
   controller.start();
   render();
+  initRemoteBridge();
 }
 
 init();

@@ -32,11 +32,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.json.JSONObject;
+
 public class MainActivity extends Activity {
     private static final String VIRTUAL_HOST = "hitdeck.local";
     private static final String ENTRY_URL = "https://" + VIRTUAL_HOST + "/index.html";
 
     private WebView webView;
+    private LocalWifiServer wifiServer;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -45,6 +48,10 @@ public class MainActivity extends Activity {
 
         // Keep TV screen awake during music sessions
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // Start local Wi-Fi server for QR smartphone remotes
+        wifiServer = new LocalWifiServer(getAssets());
+        wifiServer.start();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#100f0e"));
@@ -93,6 +100,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (wifiServer != null) {
+            wifiServer.stop();
+            wifiServer = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -209,6 +220,33 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface
+        public String getServerInfo() {
+            try {
+                String ip = wifiServer != null ? wifiServer.getLocalIpAddress() : "127.0.0.1";
+                int port = wifiServer != null ? wifiServer.getPort() : 8765;
+                JSONObject obj = new JSONObject();
+                obj.put("ip", ip);
+                obj.put("port", port);
+                obj.put("url", "http://" + ip + ":" + port);
+                return obj.toString();
+            } catch (Exception e) {
+                return "{\"url\":\"http://127.0.0.1:8765\"}";
+            }
+        }
+
+        @JavascriptInterface
+        public void publishState(String json) {
+            if (wifiServer != null) {
+                wifiServer.publishState(json);
+            }
+        }
+
+        @JavascriptInterface
+        public String pollEvents() {
+            return wifiServer != null ? wifiServer.drainEventsJson() : "[]";
+        }
+
         // Native HTTPS MusicBrainz query with compliant User-Agent header (avoids browser 403/CORS limits)
         @JavascriptInterface
         public String fetchMusicBrainzJson(String title, String artist) {
@@ -226,7 +264,7 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(4500);
                 conn.setRequestProperty(
                     "User-Agent",
-                    "HitDeckItalia/1.0.4 (https://github.com/andreavolpini-web/hitdeck-italia-xbox)"
+                    "HitDeckItalia/1.1.0 (https://github.com/andreavolpini-web/hitdeck-italia-xbox)"
                 );
                 conn.setRequestProperty("Accept", "application/json");
 
@@ -296,7 +334,7 @@ public class MainActivity extends Activity {
         private String guessMimeType(String path) {
             if (path.endsWith(".html")) return "text/html";
             if (path.endsWith(".css")) return "text/css";
-            if (path.endsWith(".js")) return "application/javascript";
+            if (path.endsWith(".js") || path.endsWith(".mjs")) return "application/javascript";
             if (path.endsWith(".json")) return "application/json";
             if (path.endsWith(".svg")) return "image/svg+xml";
             if (path.endsWith(".png")) return "image/png";

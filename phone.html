@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HitDeck Italia · Telecomando</title>
+  <link rel="stylesheet" href="./phone.css" />
+</head>
+<body>
+  <!-- JOIN / PAIR SCREEN -->
+  <main id="viewJoin" class="phone-shell">
+    <div class="join-head">
+      <div class="vinyl-mini">
+        <div class="vinyl-mini-core"></div>
+      </div>
+      <h1>HITDECK ITALIA</h1>
+      <p>Telecomando Wi-Fi per Google TV</p>
+    </div>
+
+    <section class="card">
+      <label class="field-lbl" for="nameInput">Il tuo nome</label>
+      <input id="nameInput" class="text-inp" type="text" maxlength="14" placeholder="Es. Andrea" autocomplete="off" />
+
+      <button id="joinPlayerBtn" class="p-btn p-btn-green" type="button">
+        🎵 ENTRA COME GIOCATORE
+      </button>
+
+      <div class="divider"><span>oppure</span></div>
+
+      <button id="joinRemoteBtn" class="p-btn p-btn-ghost" type="button">
+        📱 USA SOLO COME TELECOMANDO TV
+      </button>
+
+      <div id="joinErr" class="err-box hidden"></div>
+    </section>
+  </main>
+
+  <!-- LIVE REMOTE CONTROLLER -->
+  <main id="viewCtrl" class="phone-shell hidden">
+    <header class="ctrl-top">
+      <div class="me-pill">
+        <span id="meDot" class="me-dot"></span>
+        <div>
+          <div id="meName" class="me-name">Giocatore</div>
+          <div id="meStats" class="me-stats">Connesso alla TV</div>
+        </div>
+      </div>
+      <span id="phaseBadge" class="phase-badge">LOBBY</span>
+    </header>
+
+    <section id="ctrlBody" class="ctrl-body"></section>
+  </main>
+
+  <script type="module" src="./src/phone-main.js"></script>
+</body>
+</html>

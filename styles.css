@@ -371,12 +371,68 @@ input:focus-visible {
   align-items: stretch;
 }
 
+.setup-layout.has-qr {
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.24fr) minmax(0, 0.84fr);
+  gap: 10px;
+}
+
+.setup-layout.has-qr .panel {
+  padding: 12px 13px;
+}
+
 .setup-col {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.qr-setup-col {
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 12px 10px;
+}
+
+.qr-frame {
+  padding: 7px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-frame svg {
+  width: 124px;
+  height: 124px;
+  display: block;
+}
+
+.qr-url-pill {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  padding: 4px 8px;
+  border-radius: 8px;
+  word-break: break-all;
+}
+
+.qr-hint {
+  font-size: 0.68rem;
+  line-height: 1.32;
+  color: var(--text-muted);
+}
+
+.phone-tag {
+  font-size: 0.72rem;
+  color: #4ade80;
 }
 
 .stepper-bar {
@@ -420,17 +476,19 @@ input:focus-visible {
 
 .pack-cards {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
 .pack-card {
   text-align: left;
-  padding: 10px 12px;
+  padding: 9px 10px;
   border-radius: var(--radius-sm);
   border: 2px solid var(--border);
   background: var(--surface-elevated);
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .pack-card.active {

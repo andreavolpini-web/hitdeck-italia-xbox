@@ -11,11 +11,12 @@ KEYSTORE="$TV_DIR/hitdeck-release.keystore"
 OUT_APK="$BUILD_DIR/HitDeck-Italia-GoogleTV.apk"
 
 rm -rf "$BUILD_DIR" "$TV_DIR/assets/www"
-mkdir -p "$BUILD_DIR/res_compiled" "$BUILD_DIR/gen" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$TV_DIR/assets/www/src"
+mkdir -p "$BUILD_DIR/res_compiled" "$BUILD_DIR/gen" "$BUILD_DIR/classes" "$BUILD_DIR/dex" "$TV_DIR/assets/www/src" "$TV_DIR/assets/www/vendor"
 
-# 1. Bundle latest web game files into assets/www
-cp "$ROOT_DIR/index.html" "$ROOT_DIR/styles.css" "$TV_DIR/assets/www/"
+# 1. Bundle latest web game + smartphone remote files into assets/www
+cp "$ROOT_DIR/index.html" "$ROOT_DIR/styles.css" "$ROOT_DIR/phone.html" "$ROOT_DIR/phone.css" "$TV_DIR/assets/www/"
 cp "$ROOT_DIR/src/"*.js "$TV_DIR/assets/www/src/"
+cp "$ROOT_DIR/vendor/"*.mjs "$TV_DIR/assets/www/vendor/"
 
 # 2. Compile Android resources with aapt2
 "$BUILD_TOOLS/aapt2" compile --dir "$TV_DIR/res" -o "$BUILD_DIR/res_compiled/resources.zip"
@@ -33,6 +34,7 @@ javac --release 11 \
   -cp "$PLATFORM_JAR" \
   -d "$BUILD_DIR/classes" \
   "$BUILD_DIR/gen/it/hitdeck/googletv/R.java" \
+  "$TV_DIR/src/it/hitdeck/googletv/LocalWifiServer.java" \
   "$TV_DIR/src/it/hitdeck/googletv/MainActivity.java"
 
 # 4. Convert JVM .class files to Dalvik classes.dex with d8

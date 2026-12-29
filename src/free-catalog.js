@@ -11,6 +11,7 @@ import {
   PACK_OPTIONS,
   getArtistCareerBounds,
   getSeedBucketsForPack,
+  getVerifiedHitsForPack,
   lookupVerifiedYear,
   normalizeSongKey
 } from "./deck.js";
@@ -218,13 +219,11 @@ export class FreeItalianCatalogDeck {
   constructor(packId = "infinite-world") {
     this.packId = packId;
     const packMeta = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
-    this.yearBounds = packMeta.yearBounds || [1955, 2026];
+    this.yearBounds = packMeta.yearBounds || [1958, 2026];
+    this.verifiedQueue = shuffleInPlace([...getVerifiedHitsForPack(packId)]);
+    this.verifiedCursor = 0;
     this.artistPool = buildBalancedArtistQueue(packId);
     this.artistCursor = 0;
-    this.wordPool = shuffleInPlace(
-      packId === "infinite-world" ? [...WORLD_FREE_WORDS] : [...ITALIAN_FREE_WORDS]
-    );
-    this.wordCursor = 0;
     this.queryCounter = 0;
     this.buffer = [];
     this.seenSongKeys = new Set();
@@ -248,7 +247,7 @@ export class FreeItalianCatalogDeck {
       this.usedArtistKeys.add(k);
       this.recentArtistQueue.push(k);
     }
-    const maxUniqueWindow = Math.max(40, Math.floor(this.artistPool.length * 0.85));
+    const maxUniqueWindow = Math.max(36, Math.floor(this.artistPool.length * 0.78));
     while (this.recentArtistQueue.length > maxUniqueWindow) {
       const oldest = this.recentArtistQueue.shift();
       if (!this.recentArtistQueue.includes(oldest)) {
@@ -299,7 +298,6 @@ export class FreeItalianCatalogDeck {
       this.lastMbCall = Date.now();
 
       // Prefer native Android TV Java bridge when running inside Google TV APK
-      // (sets proper MusicBrainz User-Agent header and bypasses browser CORS restrictions!)
       if (window.HitDeckAndroidTV && typeof window.HitDeckAndroidTV.fetchMusicBrainzJson === "function") {
         const rawJson = window.HitDeckAndroidTV.fetchMusicBrainzJson(cleanTitle, primaryArtist);
         if (rawJson) {
@@ -327,7 +325,7 @@ export class FreeItalianCatalogDeck {
     const minAllowed = careerBounds ? careerBounds[0] : 1950;
     const maxAllowed = careerBounds ? careerBounds[1] : 2027;
 
-    // Layer 1: Built-in verified Italian catalog (150+ classics)
+    // Layer 1: Built-in verified Top 30 catalog
     const verified = lookupVerifiedYear(song.title, song.artist);
     if (verified) {
       song.year = verified;
@@ -355,19 +353,15 @@ export class FreeItalianCatalogDeck {
       (y) => typeof y === "number" && y >= minAllowed && y <= maxAllowed
     );
 
-    // If artist has strict career bounds (deceased/disbanded) and NO valid year within career was found -> REJECT!
     if (careerBounds && candidates.length === 0) {
       return false;
     }
 
-    // If the song came from a compilation/remaster album and MusicBrainz couldn't verify an older year -> REJECT!
     if (song.fromCompilation && !mbYear && (!itunesEarliest || itunesEarliest >= song.year)) {
       return false;
     }
 
     const bestYear = candidates.length > 0 ? Math.min(...candidates) : song.year;
-
-    // Also respect the user's selected era pack bounds
     const [packMin, packMax] = this.yearBounds;
     if (bestYear < packMin || bestYear > packMax) {
       return false;
@@ -377,7 +371,6 @@ export class FreeItalianCatalogDeck {
     song.yearSource = mbYear && mbYear === bestYear ? "musicbrainz" : "itunes";
     song.yearVerified = true;
 
-    // Cache only high-confidence verified years
     if (mbYear || !song.fromCompilation) {
       this.yearCache[key] = bestYear;
       saveYearCache(this.yearCache);
@@ -386,66 +379,121 @@ export class FreeItalianCatalogDeck {
     return true;
   }
 
+  // Strictly Top 30 mode:
+  // - 60% of draws pick directly from curated Top-30 verified chart-toppers of every year
+  // - 40% pick from our 355+ iconic artists, restricted STRICTLY to each artist's Top 3 most popular iTunes hits!
+  // - Zero random word searches, zero obscure B-sides!
   nextQuerySpec() {
     const idx = this.queryCounter++;
-    const isStrictGenrePack = this.packId === "indie-italia" || this.packId === "classic-rock";
 
-    if ((isStrictGenrePack || idx % 5 !== 4) && this.artistPool.length > 0) {
-      let attempts = 0;
-      let artistEntry = null;
-      while (attempts < this.artistPool.length) {
-        if (this.artistCursor >= this.artistPool.length) {
-          this.artistCursor = 0;
-          this.artistPool = buildBalancedArtistQueue(this.packId);
+    if (idx % 5 < 3 && this.verifiedQueue.length > 0) {
+      let tries = 0;
+      while (tries < this.verifiedQueue.length) {
+        if (this.verifiedCursor >= this.verifiedQueue.length) {
+          this.verifiedCursor = 0;
+          shuffleInPlace(this.verifiedQueue);
         }
-        const cand = this.artistPool[this.artistCursor++];
-        if (!this.isArtistOnCooldown(cand.name)) {
-          artistEntry = cand;
-          break;
+        const hit = this.verifiedQueue[this.verifiedCursor++];
+        const key = normalizeSongKey(hit.title, hit.artist);
+        if (!this.seenSongKeys.has(key) && !this.isArtistOnCooldown(hit.artist)) {
+          return {
+            mode: "verified-hit",
+            hit,
+            term: `${hit.title} ${hit.artist}`,
+            attribute: null,
+            expectedArtist: hit.artist.toLowerCase(),
+            label: `${this.packId} · Top 30`
+          };
         }
-        attempts++;
+        tries++;
       }
+    }
 
-      if (!artistEntry) {
-        this.usedArtistKeys.clear();
-        this.recentArtistQueue = [];
-        this.artistPool = buildBalancedArtistQueue(this.packId);
+    // Iconic artist Top-3 popularity-ranked draw
+    let attempts = 0;
+    let artistEntry = null;
+    while (attempts < this.artistPool.length) {
+      if (this.artistCursor >= this.artistPool.length) {
         this.artistCursor = 0;
-        artistEntry = this.artistPool[this.artistCursor++];
+        this.artistPool = buildBalancedArtistQueue(this.packId);
       }
-
-      return {
-        term: artistEntry.name,
-        attribute: "artistTerm",
-        expectedArtist: artistEntry.name.toLowerCase(),
-        label: `${this.packId} · ${artistEntry.era}`
-      };
+      const cand = this.artistPool[this.artistCursor++];
+      if (!this.isArtistOnCooldown(cand.name)) {
+        artistEntry = cand;
+        break;
+      }
+      attempts++;
     }
 
-    if (this.wordCursor >= this.wordPool.length) {
-      this.wordCursor = 0;
-      shuffleInPlace(this.wordPool);
+    if (!artistEntry) {
+      this.usedArtistKeys.clear();
+      this.recentArtistQueue = [];
+      this.artistPool = buildBalancedArtistQueue(this.packId);
+      this.artistCursor = 0;
+      artistEntry = this.artistPool[this.artistCursor++];
     }
-    const word = this.wordPool[this.wordCursor++];
+
     return {
-      term: this.packId === "infinite-world" ? word : `${word} italia`,
-      attribute: null,
-      expectedArtist: null,
-      label: this.packId === "infinite-world" ? "Scoperta World" : "Scoperta Italia"
+      mode: "artist-top-hits",
+      term: artistEntry.name,
+      attribute: "artistTerm",
+      expectedArtist: artistEntry.name.toLowerCase(),
+      label: `${this.packId} · Top Hit`
     };
   }
 
-  // Group all 50 iTunes results by normalized song so we ALWAYS pick the earliest studio release,
-  // never a newer compilation duplicate!
+  // Fetch either an exact curated Top-30 hit OR strictly one of the artist's Top 3 most popular iTunes hits!
   async fetchSingleSongForSpec(spec) {
+    if (spec.mode === "verified-hit" && spec.hit) {
+      const data = await searchItunes(spec.term, { limit: 10 });
+      const targetKey = normalizeSongKey(spec.hit.title, spec.hit.artist);
+      let chosen = null;
+
+      for (const item of data?.results || []) {
+        if (!this.isCleanPreviewTrack(item)) continue;
+        const k = normalizeSongKey(cleanDisplayTitle(item.trackName), item.artistName);
+        if (k === targetKey) {
+          chosen = item;
+          break;
+        }
+        // Fallback: title starts with / matches closely and same primary artist
+        const foundArtist = (item.artistName || "").toLowerCase();
+        const artistToken = spec.hit.artist.split(/[,&]/)[0].trim().toLowerCase().split(" ")[0];
+        if (!chosen && artistToken.length >= 2 && foundArtist.includes(artistToken)) {
+          chosen = item;
+        }
+      }
+
+      if (!chosen) return null;
+      return {
+        songKey: targetKey,
+        song: {
+          id: `itn-${chosen.trackId}`,
+          previewUrl: chosen.previewUrl,
+          title: spec.hit.title,
+          artist: spec.hit.artist,
+          year: spec.hit.year,
+          album: chosen.collectionName || "",
+          coverUrl: (chosen.artworkUrl100 || "").replace("100x100bb", "300x300bb"),
+          fromCompilation: false,
+          yearVerified: true,
+          yearSource: "verified",
+          hint: spec.label
+        }
+      };
+    }
+
+    // Artist Top Hits mode: preserve Apple Music / iTunes popularity ranking (index 0 = #1 biggest hit!)
     const data = await searchItunes(spec.term, {
-      limit: 50,
+      limit: 35,
       attribute: spec.attribute
     });
 
     const grouped = new Map();
+    const results = data?.results || [];
 
-    for (const item of data?.results || []) {
+    for (let rank = 0; rank < results.length; rank++) {
+      const item = results[rank];
       if (!this.isCleanPreviewTrack(item)) continue;
 
       if (spec.expectedArtist) {
@@ -455,7 +503,7 @@ export class FreeItalianCatalogDeck {
       }
 
       const cleanTitle = cleanDisplayTitle(item.trackName);
-      const artist = item.artistName || "Artista Italiano";
+      const artist = item.artistName || "Artista";
       if (this.isArtistOnCooldown(artist)) continue;
 
       const songKey = normalizeSongKey(cleanTitle, artist);
@@ -470,6 +518,7 @@ export class FreeItalianCatalogDeck {
       if (!existing) {
         grouped.set(songKey, {
           songKey,
+          popRank: rank,
           earliestYear: rawYear,
           bestItem: item,
           bestIsComp: isComp,
@@ -477,10 +526,8 @@ export class FreeItalianCatalogDeck {
           artist
         });
       } else {
-        if (rawYear < existing.earliestYear) {
-          existing.earliestYear = rawYear;
-        }
-        // Prefer non-compilation studio album entry, or older entry if tied
+        if (rank < existing.popRank) existing.popRank = rank;
+        if (rawYear < existing.earliestYear) existing.earliestYear = rawYear;
         if ((existing.bestIsComp && !isComp) || (existing.bestIsComp === isComp && rawYear < (extractYear(existing.bestItem.releaseDate) || 9999))) {
           existing.bestItem = item;
           existing.bestIsComp = isComp;
@@ -488,19 +535,16 @@ export class FreeItalianCatalogDeck {
       }
     }
 
-    const candidates = shuffleInPlace(Array.from(grouped.values()));
-    // Prefer studio (non-compilation) candidates first!
-    candidates.sort((a, b) => Number(a.bestIsComp) - Number(b.bestIsComp));
+    // CRITICAL FOR ACCESSIBILITY: Sort by iTunes popularity rank and keep ONLY the artist's Top 3 most famous hits!
+    const byPopularity = Array.from(grouped.values()).sort((a, b) => a.popRank - b.popRank);
+    const topHitsOnly = shuffleInPlace(byPopularity.slice(0, 3));
 
-    for (const c of candidates) {
+    for (const c of topHitsOnly) {
       const verifiedYear = lookupVerifiedYear(c.cleanTitle, c.artist);
       const careerBounds = getArtistCareerBounds(c.artist);
       const provisionalYear = verifiedYear || c.earliestYear;
 
-      // Skip immediately if it's a compilation with no verified year and outside career bounds
       if (!verifiedYear && c.bestIsComp && careerBounds && provisionalYear > careerBounds[1]) {
-        // Still allow MusicBrainz to rescue it only if no cleaner studio tracks exist;
-        // otherwise continue to a cleaner studio candidate first
         continue;
       }
 

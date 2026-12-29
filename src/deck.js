@@ -211,7 +211,86 @@ export const ITALIAN_VERIFIED_HITS = [
   { id: "w-2019-blinding-lights", title: "Blinding Lights", artist: "The Weeknd", year: 2019, era: "2010s" },
   { id: "w-2022-as-it-was", title: "As It Was", artist: "Harry Styles", year: 2022, era: "2020s" },
   { id: "w-2023-flowers", title: "Flowers", artist: "Miley Cyrus", year: 2023, era: "2020s" },
-  { id: "w-2024-espresso", title: "Espresso", artist: "Sabrina Carpenter", year: 2024, era: "2020s" }
+  { id: "w-2024-espresso", title: "Espresso", artist: "Sabrina Carpenter", year: 2024, era: "2020s" },
+
+  // --- Additional Top 30 Chart-Toppers across Italian, World, Indie Italia & Classic Rock ---
+  { id: "it-1985-una-storia-importante", title: "Una storia importante", artist: "Eros Ramazzotti", year: 1985, era: "80s90s" },
+  { id: "it-1988-io-vagabondo", title: "Io vagabondo", artist: "Nomadi", year: 1972, era: "60s70s" },
+  { id: "it-1991-il-cielo-e-sempre-piu-blu-carboni", title: "Ci vuole un fisico bestiale", artist: "Luca Carboni", year: 1992, era: "80s90s" },
+  { id: "it-1994-strani-amori", title: "Strani amori", artist: "Laura Pausini", year: 1994, era: "80s90s" },
+  { id: "it-1995-destinazione-paradiso", title: "Destinazione Paradiso", artist: "Gianluca Grignani", year: 1995, era: "80s90s" },
+  { id: "it-1996-baila-morena", title: "Baila (Sexy Thing)", artist: "Zucchero", year: 2001, era: "2000s" },
+  { id: "it-1998-solo-una-volta", title: "Solo una volta (o tutta la vita)", artist: "Alex Britti", year: 1998, era: "80s90s" },
+  { id: "it-1999-il-mio-corpo-che-cambia", title: "Il mio corpo che cambia", artist: "Litfiba", year: 1999, era: "80s90s" },
+  { id: "it-2000-la-descrizione-di-un-attimo", title: "La descrizione di un attimo", artist: "Tiromancino", year: 2000, era: "2000s" },
+  { id: "it-2002-dedicato-a-te", title: "Dedicato a te", artist: "Le Vibrazioni", year: 2003, era: "2000s" },
+  { id: "it-2005-marmellata-25", title: "Marmellata #25", artist: "Cesare Cremonini", year: 2005, era: "2000s" },
+  { id: "it-2005-mentre-tutto-scorre", title: "Mentre tutto scorre", artist: "Negramaro", year: 2005, era: "2000s" },
+  { id: "it-2007-ti-regalero-una-rosa", title: "Ti regalerò una rosa", artist: "Simone Cristicchi", year: 2007, era: "2000s" },
+  { id: "it-2008-non-ti-scordar-mai-di-me", title: "Non ti scordar mai di me", artist: "Giusy Ferreri", year: 2008, era: "2000s" },
+  { id: "it-2009-sincerita", title: "Sincerità", artist: "Arisa", year: 2009, era: "2000s" },
+  { id: "it-2010-il-comico", title: "Il comico (sai che risate)", artist: "Cesare Cremonini", year: 2012, era: "2010s" },
+  { id: "it-2011-arrivera", title: "Arriverà", artist: "Modà", year: 2011, era: "2010s" },
+  { id: "it-2014-magnifico", title: "Magnifico", artist: "Fedez", year: 2014, era: "2010s" },
+  { id: "it-2016-vorrei-ma-non-posto", title: "Vorrei ma non posto", artist: "J-Ax", year: 2016, era: "2010s" },
+  { id: "it-2017-completamente", title: "Completamente", artist: "Thegiornalisti", year: 2016, era: "2010s" },
+  { id: "it-2017-faccio-un-casino", title: "Faccio un casino", artist: "Coez", year: 2017, era: "2010s" },
+  { id: "it-2017-non-sei-tu", title: "Non sei tu", artist: "Gazzelle", year: 2017, era: "2010s" },
+  { id: "it-2018-una-vita-in-vacanza", title: "Una vita in vacanza", artist: "Lo Stato Sociale", year: 2018, era: "2010s" },
+  { id: "it-2018-pesto", title: "Pesto", artist: "Calcutta", year: 2018, era: "2010s" },
+  { id: "it-2018-destri", title: "Destri", artist: "Gazzelle", year: 2020, era: "2020s" },
+  { id: "it-2018-fotografia", title: "Fotografia", artist: "Carl Brave", year: 2018, era: "2010s" },
+  { id: "it-2019-rolls-royce", title: "Rolls Royce", artist: "Achille Lauro", year: 2019, era: "2010s" },
+  { id: "it-2020-fai-rumore", title: "Fai rumore", artist: "Diodato", year: 2020, era: "2020s" },
+  { id: "it-2020-pastello-bianco", title: "Pastello bianco", artist: "Pinguini Tattici Nucleari", year: 2020, era: "2020s" },
+  { id: "it-2021-fiamme-negli-occhi", title: "Fiamme negli occhi", artist: "Coma_Cose", year: 2021, era: "2020s" },
+  { id: "it-2022-ciao-ciao", title: "Ciao ciao", artist: "La Rappresentante di Lista", year: 2022, era: "2020s" },
+  { id: "it-2022-dove-si-balla", title: "Dove si balla", artist: "Dargen D'Amico", year: 2022, era: "2020s" },
+  { id: "it-2022-sesso-occasionale", title: "Sesso occasionale", artist: "Tananai", year: 2022, era: "2020s" },
+  { id: "it-2023-tango", title: "Tango", artist: "Tananai", year: 2023, era: "2020s" },
+  { id: "it-2023-mon-amour", title: "Mon Amour", artist: "Annalisa", year: 2023, era: "2020s" },
+  { id: "it-2023-bellissima", title: "Bellissima", artist: "Annalisa", year: 2022, era: "2020s" },
+  { id: "it-2024-casa-mia", title: "Casa mia", artist: "Ghali", year: 2024, era: "2020s" },
+  { id: "it-2024-i-pme-tu-pte", title: "I p' me, tu p' te", artist: "Geolier", year: 2024, era: "2020s" },
+  { id: "it-2024-sesso-e-samba", title: "Sesso e samba", artist: "Tony Effe", year: 2024, era: "2020s" },
+  { id: "it-2025-cuoricini", title: "Cuoricini", artist: "Coma_Cose", year: 2025, era: "2020s" },
+
+  // --- Additional World & Classic Rock Top 30 Megahits ---
+  { id: "w-1970-your-song", title: "Your Song", artist: "Elton John", year: 1970, era: "60s70s" },
+  { id: "w-1973-rocket-man", title: "Rocket Man", artist: "Elton John", year: 1972, era: "60s70s" },
+  { id: "w-1976-go-your-own-way", title: "Go Your Own Way", artist: "Fleetwood Mac", year: 1977, era: "60s70s" },
+  { id: "w-1978-september", title: "September", artist: "Earth, Wind & Fire", year: 1978, era: "60s70s" },
+  { id: "w-1978-i-will-survive", title: "I Will Survive", artist: "Gloria Gaynor", year: 1978, era: "60s70s" },
+  { id: "w-1979-heart-of-glass", title: "Heart of Glass", artist: "Blondie", year: 1979, era: "60s70s" },
+  { id: "w-1981-in-the-air-tonight", title: "In the Air Tonight", artist: "Phil Collins", year: 1981, era: "80s90s" },
+  { id: "w-1983-girls-just-want-to-have-fun", title: "Girls Just Want to Have Fun", artist: "Cyndi Lauper", year: 1983, era: "80s90s" },
+  { id: "w-1984-wake-me-up-before-you-go-go", title: "Wake Me Up Before You Go-Go", artist: "Wham!", year: 1984, era: "80s90s" },
+  { id: "w-1984-careless-whisper", title: "Careless Whisper", artist: "George Michael", year: 1984, era: "80s90s" },
+  { id: "w-1984-jump", title: "Jump", artist: "Van Halen", year: 1984, era: "80s90s" },
+  { id: "w-1985-everybody-wants-to-rule-the-world", title: "Everybody Wants to Rule the World", artist: "Tears for Fears", year: 1985, era: "80s90s" },
+  { id: "w-1986-the-final-countdown", title: "The Final Countdown", artist: "Europe", year: 1986, era: "80s90s" },
+  { id: "w-1987-i-wanna-dance-with-somebody", title: "I Wanna Dance with Somebody", artist: "Whitney Houston", year: 1987, era: "80s90s" },
+  { id: "w-1989-like-a-prayer", title: "Like a Prayer", artist: "Madonna", year: 1989, era: "80s90s" },
+  { id: "w-1990-enjoy-the-silence", title: "Enjoy the Silence", artist: "Depeche Mode", year: 1990, era: "80s90s" },
+  { id: "w-1992-i-will-always-love-you", title: "I Will Always Love You", artist: "Whitney Houston", year: 1992, era: "80s90s" },
+  { id: "w-1994-basket-case", title: "Basket Case", artist: "Green Day", year: 1994, era: "80s90s" },
+  { id: "w-1997-my-heart-will-go-on", title: "My Heart Will Go On", artist: "Céline Dion", year: 1997, era: "80s90s" },
+  { id: "w-1997-angels", title: "Angels", artist: "Robbie Williams", year: 1997, era: "80s90s" },
+  { id: "w-1999-i-want-it-that-way", title: "I Want It That Way", artist: "Backstreet Boys", year: 1999, era: "80s90s" },
+  { id: "w-2003-crazy-in-love", title: "Crazy in Love", artist: "Beyoncé", year: 2003, era: "2000s" },
+  { id: "w-2003-hey-ya", title: "Hey Ya!", artist: "Outkast", year: 2003, era: "2000s" },
+  { id: "w-2005-hips-dont-lie", title: "Hips Don't Lie", artist: "Shakira", year: 2006, era: "2000s" },
+  { id: "w-2007-umbrella", title: "Umbrella", artist: "Rihanna", year: 2007, era: "2000s" },
+  { id: "w-2009-i-gotta-feeling", title: "I Gotta Feeling", artist: "Black Eyed Peas", year: 2009, era: "2000s" },
+  { id: "w-2011-someone-like-you", title: "Someone Like You", artist: "Adele", year: 2011, era: "2010s" },
+  { id: "w-2011-titanium", title: "Titanium", artist: "David Guetta", year: 2011, era: "2010s" },
+  { id: "w-2013-wake-me-up", title: "Wake Me Up", artist: "Avicii", year: 2013, era: "2010s" },
+  { id: "w-2014-shake-it-off", title: "Shake It Off", artist: "Taylor Swift", year: 2014, era: "2010s" },
+  { id: "w-2014-chandelier", title: "Chandelier", artist: "Sia", year: 2014, era: "2010s" },
+  { id: "w-2017-believer", title: "Believer", artist: "Imagine Dragons", year: 2017, era: "2010s" },
+  { id: "w-2018-shallow", title: "Shallow", artist: "Lady Gaga", year: 2018, era: "2010s" },
+  { id: "w-2020-levitating", title: "Levitating", artist: "Dua Lipa", year: 2020, era: "2020s" },
+  { id: "w-2021-drivers-license", title: "drivers license", artist: "Olivia Rodrigo", year: 2021, era: "2020s" }
 ];
 
 // --- 1. Italian Artists across all eras (150 artists) ---
@@ -350,25 +429,25 @@ export const PACK_OPTIONS = [
   {
     id: "infinite-world",
     label: "Infinito World",
-    desc: "Italiane e straniere di sempre (1958–2026)",
-    yearBounds: [1955, 2026]
+    desc: "Top 30 italiane e straniere di ogni anno",
+    yearBounds: [1958, 2026]
   },
   {
     id: "infinite-italia",
     label: "Infinito Italia",
-    desc: "150+ artisti italiani di tutte le epoche",
-    yearBounds: [1955, 2026]
+    desc: "Top 30 italiane di tutte le epoche",
+    yearBounds: [1958, 2026]
   },
   {
     id: "indie-italia",
     label: "Indie Italia",
-    desc: "Calcutta, Coez, Gazzelle, Baustelle, Pinguini, Corsi",
+    desc: "Le grandi hit Indie Italia (Calcutta, Coez, Pinguini...)",
     yearBounds: [1994, 2026]
   },
   {
     id: "classic-rock",
     label: "Classic Rock",
-    desc: "Beatles, Queen, Pink Floyd, Led Zeppelin, AC/DC, Nirvana",
+    desc: "Le Top Hit Rock (Queen, Beatles, Pink Floyd, AC/DC...)",
     yearBounds: [1962, 2005]
   }
 ];
@@ -486,6 +565,29 @@ export function getSeedBucketsForPack(packId) {
   }
   // Default: infinite-italia
   return Object.entries(ITALIAN_ARTIST_SEEDS).map(([era, artists]) => ({ era, artists }));
+}
+
+export function getVerifiedHitsForPack(packId) {
+  const buckets = getSeedBucketsForPack(packId);
+  const packArtists = new Set();
+  for (const b of buckets) {
+    for (const a of b.artists) {
+      packArtists.add(a.toLowerCase().replace(/[^a-z0-9àèéìòù]/g, ""));
+    }
+  }
+  const packMeta = PACK_OPTIONS.find((p) => p.id === packId) || PACK_OPTIONS[0];
+  const [minY, maxY] = packMeta.yearBounds || [1955, 2026];
+
+  return ITALIAN_VERIFIED_HITS.filter((song) => {
+    if (song.year < minY || song.year > maxY) return false;
+    if (packId === "infinite-world") return true;
+    if (packId === "infinite-italia") return song.id.startsWith("it-");
+    const normArtist = song.artist
+      .split(/\s*(?:,|&|feat\.?|ft\.?)\s*/i)[0]
+      .toLowerCase()
+      .replace(/[^a-z0-9àèéìòù]/g, "");
+    return packArtists.has(normArtist);
+  });
 }
 
 export function getTotalSeededArtistCount() {

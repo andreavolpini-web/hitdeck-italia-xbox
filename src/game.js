@@ -65,13 +65,14 @@ export class HitDeckGame {
     this.winnerIndex = null;
     this.playedCount = 0;
     this.bonusAwardedThisTurn = false;
+    this.streakCount = 0;
   }
 
   get currentPlayer() {
     return this.players[this.currentPlayerIndex];
   }
 
-  configure({ playerNames, targetCards, enableChallenges, enableBonusGuess, packId, sourceMode }) {
+  configure({ playerNames, playerMetas, targetCards, enableChallenges, enableBonusGuess, packId, sourceMode }) {
     const names = (playerNames || ["Giocatore 1", "Giocatore 2"])
       .map((n, idx) => (n && n.trim()) || `Giocatore ${idx + 1}`)
       .slice(0, 6);
@@ -85,6 +86,7 @@ export class HitDeckGame {
     this.players = names.map((name, idx) => ({
       id: idx,
       name,
+      phoneId: playerMetas?.[idx]?.phoneId || null,
       color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
       timeline: [],
       tokens: this.config.startingTokens
@@ -98,6 +100,7 @@ export class HitDeckGame {
     this.winnerIndex = null;
     this.playedCount = 0;
     this.bonusAwardedThisTurn = false;
+    this.streakCount = 0;
   }
 
   // Deal 1 starting anchor card face-up to every player
@@ -107,6 +110,7 @@ export class HitDeckGame {
       p.timeline = card ? [card] : [];
       p.tokens = this.config.startingTokens;
     });
+    this.streakCount = 0;
     this.phase = PHASES.TURN_READY;
   }
 
@@ -271,7 +275,14 @@ export class HitDeckGame {
       this.phase = PHASES.GAME_OVER;
       return PHASES.GAME_OVER;
     }
-    this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+    // Authentic rule: the active player keeps their hand on a correct guess; turn passes ONLY on a mistake!
+    const keepHand = Boolean(this.lastOutcome?.activeCorrect);
+    if (keepHand) {
+      this.streakCount += 1;
+    } else {
+      this.streakCount = 0;
+      this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+    }
     this.currentSong = null;
     this.challenge = null;
     this.lastOutcome = null;
